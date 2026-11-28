@@ -1,0 +1,39 @@
+#!/bin/bash
+
+if [ "$1" = "list" ]; then
+cat <<EOF
+off
+red
+EOF
+  exit 0
+fi
+
+. /etc/profile
+
+# 获取脚本的第一个参数，即颜色名称
+COLOR=${1:-$(get_setting led.color)}
+case ${COLOR} in
+  poweroff)
+    # Temporary suspend/shutdown state; preserve the saved color.
+    COLOR=off
+    ;;
+  *_off)
+    COLOR=off
+    set_setting led.color "${COLOR}"
+    ;;
+  *_on)
+    COLOR=${COLOR%_on}
+    set_setting led.color "${COLOR}"
+    ;;
+esac
+
+
+# 根据颜色名称设置 LED 状态
+case $COLOR in
+    red)
+    echo 1 > /sys/class/leds/power:red/brightness
+        ;;
+    off)
+    echo 0 > /sys/class/leds/power:red/brightness
+        ;;
+esac
