@@ -1,0 +1,2 @@
+# Preserve mixed line endings required by the CRLF aic_bluetooth_main.c source.
+projects/ROCKNIX/packages/linux-drivers/aic8800-usb/patches/0002-quiet-default-dbg-level.patch -text whitespace=cr-at-eol
