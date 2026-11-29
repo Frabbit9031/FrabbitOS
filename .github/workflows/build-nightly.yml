@@ -241,16 +241,16 @@ jobs:
           echo "::endgroup::"
 
           declare -A UPMODE UPSHA
-          while IFS=$'\t' read -r MODE SHA PATH; do
-            UPMODE["$PATH"]="$MODE"
-            UPSHA["$PATH"]="$SHA"
+          while IFS=$'\t' read -r MODE SHA P; do
+            UPMODE["$P"]="$MODE"
+            UPSHA["$P"]="$SHA"
           done < /tmp/up_tree.tsv
 
           declare -A OURMODE OURSHA
-          while IFS=$'\t' read -r META PATH; do
+          while IFS=$'\t' read -r META P; do
             set -- $META
-            OURMODE["$PATH"]="$1"
-            OURSHA["$PATH"]="$2"
+            OURMODE["$P"]="$1"
+            OURSHA["$P"]="$2"
           done < <(git ls-files -s)
 
           echo "::group::1/4 Mode parity on shared paths (exec bits + symlink modes vs upstream)"
