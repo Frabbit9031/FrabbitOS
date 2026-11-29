@@ -204,10 +204,157 @@ jobs:
           echo "should_build=$SHOULD_BUILD" >> $GITHUB_OUTPUT
           echo "build_devices=$BUILD_DEVICES" >> $GITHUB_OUTPUT
 
+  preflight:
+    name: Preflight static checks
+    if: needs.set-envs.outputs.SHOULD_BUILD == 'yes' && (github.event_name != 'schedule' || (github.repository == 'Frabbit9031/FrabbitOS' && github.ref_name == 'next'))
+    needs: set-envs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Verify repo integrity before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_REPO: AveyondFly/distribution_rocknix
+          UPSTREAM_REF: next
+        run: |
+          set -euo pipefail
+          # Keep path output unquoted so paths with spaces (e.g. "Install FRABBITOS to EMMC.sh") parse cleanly.
+          git config core.quotepath false
+
+          echo "::group::Fetch upstream tree (${UPSTREAM_REPO} @ ${UPSTREAM_REF})"
+          TREE_JSON=""
+          if TREE_JSON=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/${UPSTREAM_REPO}/git/trees/${UPSTREAM_REF}?recursive=1" 2>/dev/null); then
+            echo "fetched upstream tree (authenticated)"
+          else
+            TREE_JSON=$(curl -fsSL "https://api.github.com/repos/${UPSTREAM_REPO}/git/trees/${UPSTREAM_REF}?recursive=1")
+            echo "fetched upstream tree (anonymous)"
+          fi
+          echo "upstream tree truncated: $(echo "$TREE_JSON" | jq -r '.truncated // false')"
+          echo "$TREE_JSON" | jq -r '.tree[] | "\(.mode)\t\(.sha)\t\(.path)"' > /tmp/up_tree.tsv
+          echo "upstream entries: $(wc -l < /tmp/up_tree.tsv)"
+          echo "::endgroup::"
+
+          declare -A UPMODE UPSHA
+          while IFS=$'\t' read -r MODE SHA PATH; do
+            UPMODE["$PATH"]="$MODE"
+            UPSHA["$PATH"]="$SHA"
+          done < /tmp/up_tree.tsv
+
+          declare -A OURMODE OURSHA
+          while IFS=$'\t' read -r META PATH; do
+            set -- $META
+            OURMODE["$PATH"]="$1"
+            OURSHA["$PATH"]="$2"
+          done < <(git ls-files -s)
+
+          echo "::group::1/4 Mode parity on shared paths (exec bits + symlink modes vs upstream)"
+          MISMATCH=0
+          for P in "${!OURMODE[@]}"; do
+            if [[ -n "${UPMODE[$P]:-}" && "${UPMODE[$P]}" != "${OURMODE[$P]}" ]]; then
+              echo "::error::mode mismatch: ${P} (ours=${OURMODE[$P]}, upstream=${UPMODE[$P]}) — likely lost during Windows checkout/rebuild"
+              MISMATCH=$((MISMATCH+1))
+            fi
+          done
+          echo "shared-path mode mismatches: ${MISMATCH}"
+          [[ ${MISMATCH} -eq 0 ]] || exit 1
+          echo "PASS"
+          echo "::endgroup::"
+
+          echo "::group::2/4 Symlink integrity (count must match upstream + no dangling targets)"
+          OUR_SYM=0; UP_SYM=0
+          for P in "${!OURMODE[@]}"; do [[ "${OURMODE[$P]}" == "120000" ]] && OUR_SYM=$((OUR_SYM+1)); done
+          while IFS=$'\t' read -r MODE _ _; do [[ "$MODE" == "120000" ]] && UP_SYM=$((UP_SYM+1)); done < /tmp/up_tree.tsv
+          echo "our symlinks=${OUR_SYM}, upstream symlinks=${UP_SYM}"
+          if [[ "${OUR_SYM}" != "${UP_SYM}" ]]; then
+            echo "::error::symlink count mismatch (ours=${OUR_SYM}, upstream=${UP_SYM})"
+            exit 1
+          fi
+          DANGLING=0
+          normalize() {
+            local p="$1" IFS='/'
+            read -ra _parts <<< "$p"
+            local _out=()
+            for _pt in "${_parts[@]}"; do
+              [[ -z "$_pt" || "$_pt" == "." ]] && continue
+              if [[ "$_pt" == ".." ]]; then
+                [[ ${#_out[@]} -gt 0 ]] && unset '_out[${#_out[@]}-1]'
+                continue
+              fi
+              _out+=("$_pt")
+            done
+            local IFS='/'
+            echo "${_out[*]}"
+          }
+          for P in "${!OURMODE[@]}"; do
+            [[ "${OURMODE[$P]}" == "120000" ]] || continue
+            TGT=$(readlink "$P")
+            if [[ "$TGT" = /* ]]; then R="$TGT"; else R="$(dirname "$P")/$TGT"; fi
+            R=$(normalize "$R")
+            if [[ ! -e "$R" ]]; then
+              # Hard-fail only when the target exists upstream but is missing here (we lost it).
+              # If upstream lacks it too, it is an upstream quirk — warn, do not block the build.
+              if [[ -n "${UPSHA[$R]:-}" ]]; then
+                echo "::error::dangling symlink (target exists upstream but missing here): ${P} -> ${TGT} (resolved: ${R})"
+                DANGLING=$((DANGLING+1))
+              else
+                echo "::warning::symlink target absent upstream too (upstream quirk, skipped): ${P} -> ${TGT}"
+              fi
+            fi
+          done
+          echo "dangling symlinks (lost vs upstream): ${DANGLING}"
+          [[ ${DANGLING} -eq 0 ]] || exit 1
+          echo "PASS"
+          echo "::endgroup::"
+
+          echo "::group::3/4 CRLF-protected file integrity (.gitattributes -text blobs must match upstream)"
+          PROTECTED=$(git ls-files | git check-attr --stdin text | awk -F': text: ' '$2=="unset"{print $1}')
+          FAIL=0; COUNT=0
+          while IFS= read -r F; do
+            [[ -z "$F" ]] && continue
+            COUNT=$((COUNT+1))
+            UP="${UPSHA[$F]:-}"
+            if [[ -z "$UP" ]]; then
+              echo "::warning::${F} is -text protected but absent from upstream tree; skipping"
+              continue
+            fi
+            if [[ "${OURSHA[$F]}" != "$UP" ]]; then
+              echo "::error::${F} blob mismatch (ours=${OURSHA[$F]}, upstream=${UP}) — CRLF likely mangled by Git normalization"
+              FAIL=$((FAIL+1))
+            else
+              echo "ok: ${F}"
+            fi
+          done <<< "$PROTECTED"
+          echo "protected files checked: ${COUNT}, mismatches: ${FAIL}"
+          [[ ${FAIL} -eq 0 ]] || exit 1
+          echo "PASS"
+          echo "::endgroup::"
+
+          echo "::group::4/4 Key source URL reachability (informational — warns, does not block)"
+          for URL in \
+            "https://sources.buildroot.net/busybox/busybox-1.36.1.tar.bz2" \
+            "https://github.com/dbry/WavPack/releases/download/5.7.0/wavpack-5.7.0.tar.xz"; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 25 "$URL" || echo "000")
+            if [[ "$CODE" != "200" ]]; then
+              echo "::warning::unreachable (http=${CODE}): ${URL}"
+            else
+              echo "ok: ${URL}"
+            fi
+          done
+          echo "::endgroup::"
+
+          echo "=============================="
+          echo "Preflight static checks PASSED"
+          echo "=============================="
+
   build-docker:
     if: needs.set-envs.outputs.SHOULD_BUILD == 'yes' && (github.event_name != 'schedule' || (github.repository == 'Frabbit9031/FrabbitOS' && github.ref_name == 'next'))
     name: Docker
-    needs: set-envs
+    needs:
+      - set-envs
+      - preflight
     uses: ./.github/workflows/build-docker-image.yml
     with:
       OWNER_LC: ${{ needs.set-envs.outputs.OWNER_LC }}
@@ -267,6 +414,7 @@ jobs:
     name: Build Devices
     needs:
       - set-envs
+      - preflight
       - build-docker
       - rk3326-dtbselect-windows
       - rk3326s-dtbselect-windows
