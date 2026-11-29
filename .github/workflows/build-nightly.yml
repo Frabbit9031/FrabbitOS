@@ -220,6 +220,9 @@ jobs:
           UPSTREAM_REF: next
         run: |
           set -euo pipefail
+          # Make sure git & coreutils are resolvable regardless of how the runner initializes PATH.
+          export PATH="/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:${PATH:-}"
+          git --version
           # Keep path output unquoted so paths with spaces (e.g. "Install FRABBITOS to EMMC.sh") parse cleanly.
           git config core.quotepath false
 
