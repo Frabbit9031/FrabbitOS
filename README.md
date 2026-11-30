@@ -1,12 +1,19 @@
-[![Latest Version](https://img.shields.io/github/release/Frabbit9031/FrabbitOS.svg?color=3b82f6&label=latest%20version&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/releases/latest) [![Activity](https://img.shields.io/github/commit-activity/m/Frabbit9031/FrabbitOS?color=3b82f6&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/commits) [![Pull Requests](https://img.shields.io/github/issues-pr-closed/Frabbit9031/FrabbitOS?color=3b82f6&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/pulls)
+[![Latest Version](https://img.shields.io/github/release/Frabbit9031/FrabbitOS.svg?color=3b82f6&label=latest%20version&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/releases/latest) [![Activity](https://img.shields.io/github/commit-activity/m/Frabbit9031/FrabbitOS?color=3b82f6&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/commits) [![Pull Requests](https://img.shields.io/github/issues-pr-closed/Frabbit9031/FrabbitOS.svg?color=3b82f6&style=flat-square)](https://github.com/Frabbit9031/FrabbitOS/pulls)
 
 ---
 
-ROCKNIX is an immutable Linux distribution for handheld gaming devices developed by a small community of enthusiasts.  Our goal is to produce an operating system that has the features and capabilities that we need, and to have fun as we develop it.
+FrabbitOS is a Linux distribution for handheld gaming devices. It is an independent fork of [ROCKNIX](https://github.com/ROCKNIX/ROCKNIX) (itself derived from [Batocera](https://batocera.org)), enriched with tools and improvements from community builds. Our goal is to produce an operating system that has the features and capabilities that we need, and to have fun as we develop it.
 
-## About This Fork
+## About FrabbitOS
 
-This is an **unofficial** fork of ROCKNIX that provides support for additional devices and emulators not included in the official distribution.
+FrabbitOS is based on the open-source ROCKNIX distribution. In addition to the upstream features, it incorporates practical tools and fixes from the community-driven AURKNIX project (稀范科技 / KK maintainer), including a full suite of device management scripts under `MOD_TOOLS/`.
+
+### Attribution
+
+- **Base distribution:** [ROCKNIX](https://github.com/ROCKNIX/ROCKNIX) (GPL-3.0)
+- **Upstream lineage:** Batocera → LibreELEC → OpenELEC
+- **Community contributions merged:** AURKNIX MOD_TOOLS scripts (Backup/Restore/Install eMMC, Bootloader sync, Offline Upgrade, Power Button toggle, etc.) — GPL-2.0-or-later, original Copyright (C) ROCKNIX
+- **Brand identity:** FrabbitOS branding replaces AURKNIX/Xifan/稀范 references throughout; original ROCKNIX source code and upstream licenses are preserved
 
 > **Note — device support requests:** Please **do not** open issues asking for support for devices not listed in this README. New device support depends entirely on whether a vendor or community member **donates a development unit**. Maintainers cannot reliably port to hardware they do not have — guessing from specs or marketing photos is not a viable path to a working image.
 

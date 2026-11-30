@@ -1,4 +1,7 @@
 #!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 ROCKNIX (https://github.com/ROCKNIX)
+# Copyright (C) 2026 FrabbitOS (https://github.com/Frabbit9031/FrabbitOS)
 
 # restore_emmc.sh
 # FrabbitOS eMMC Restore Script
