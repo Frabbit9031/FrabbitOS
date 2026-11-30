@@ -38,7 +38,7 @@
   BUG_REPORT_URL="https://github.com/Frabbit9031/FrabbitOS/issues"
 
 # Root password to integrate in the target system
-  ROOT_PASSWORD="rocknix"
+  ROOT_PASSWORD="carrot"
 
 # Install glibc locales to the build (yes / no)
   GLIBC_LOCALES="yes"
