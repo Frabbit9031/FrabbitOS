@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 AURKNIX (https://github.com/AveyondFly/distribution_rocknix)
+# Copyright (C) 2026 FrabbitOS (https://github.com/AveyondFly/distribution_rocknix)
 
 PKG_NAME="ruffle-sa"
 PKG_VERSION="0.9"

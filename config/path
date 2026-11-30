@@ -18,7 +18,7 @@ TARGET_NAME=$TARGET_GCC_ARCH-rocknix-linux-gnu${TARGET_ABI}
 
 # Use DISTRO (distributions directory key) for the build tree so it stays aligned with
 # scripts/build_distro, CI, and package paths that reference build.${DISTRO}-...
-# DISTRONAME is the product/image label (e.g. AURKNIX) and may differ.
+# DISTRONAME is the product/image label (e.g. FrabbitOS) and may differ.
 BUILD=${BUILD_ROOT}/${BUILD_BASE}.${DISTRO}-${DEVICE:-$PROJECT}.${TARGET_ARCH}
 
 if [ -n "$BUILD_SUFFIX" ]; then

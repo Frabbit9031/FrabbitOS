@@ -4,7 +4,7 @@
  	std::string version = Utils::Platform::GetEnv("OS_VERSION");
  	if (extra)
  	{
--		return "aurknix";
+-		return "frabbitos";
 +		return "frabbitos";
  	}
  	else
@@ -13,7 +13,7 @@
  
  std::string ApiSystem::getApplicationName()
  {
--	return "AURKNIX";
+-	return "FrabbitOS";
 +	return "FrabbitOS";
  }
  
@@ -24,8 +24,8 @@
  
  	if (!ApiSystem::getInstance()->getVersion().empty())
  	{
--		if (ApiSystem::getInstance()->getApplicationName() == "AURKNIX")
--			label = "AURKNIX " + ApiSystem::getInstance()->getVersion() + " (" + ApiSystem::getInstance()->getVersion(true) + ")";
+-		if (ApiSystem::getInstance()->getApplicationName() == "FrabbitOS")
+-			label = "FrabbitOS " + ApiSystem::getInstance()->getVersion() + " (" + ApiSystem::getInstance()->getVersion(true) + ")";
 +		if (ApiSystem::getInstance()->getApplicationName() == "FrabbitOS")
 +			label = "FrabbitOS " + ApiSystem::getInstance()->getVersion();
  		else
@@ -55,7 +55,7 @@
  			if (!mUpdateVersion.empty()) 
  			{
  				std::string versionExtra = ApiSystem::getInstance()->getVersion(true);
--				if (versionExtra == "official" || versionExtra == "nightly" || versionExtra == "aurknix")
+-				if (versionExtra == "official" || versionExtra == "nightly" || versionExtra == "frabbitos")
 +				if (versionExtra == "official" || versionExtra == "nightly" || versionExtra == "frabbitos")
  					message = Utils::String::format(_("YOU ARE CURRENTLY USING VERSION %s\nDO YOU WANT TO UPDATE TO VERSION %s?").c_str(), ApiSystem::getInstance()->getVersion().c_str(), mUpdateVersion.c_str());
  				else
@@ -66,7 +66,7 @@
  #elif RETROBAT
  #define SCREENSCRAPER_SOFTNAME			"Retrobat-Emulationstation"
  #elif ROCKNIX
--#define SCREENSCRAPER_SOFTNAME			"AURKNIX-Emulationstation"
+-#define SCREENSCRAPER_SOFTNAME			"FrabbitOS-Emulationstation"
 +#define SCREENSCRAPER_SOFTNAME			"FrabbitOS-Emulationstation"
  #else
  #define SCREENSCRAPER_SOFTNAME			"Emulationstation"

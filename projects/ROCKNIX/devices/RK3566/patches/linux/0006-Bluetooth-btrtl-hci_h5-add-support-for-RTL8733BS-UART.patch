@@ -5,7 +5,7 @@ The BL-M8733BS2 (and similar RTL8733BS SDIO+UART modules) report:
 
   hci_ver=0x0b hci_rev=0x000f lmp_subver=0x8723
 
-on the HCI UART. Mainline/Aurknix already map the USB 8733BU variant
+on the HCI UART. Mainline/FrabbitOS already map the USB 8733BU variant
 (hci_ver=0x08) to rtl8723fu_*. Add the UART match and load rtl8723fs_*
 firmware/config, matching Android vendor naming
 (rtl8733bs_8723fs_{fw,config}).
@@ -20,7 +20,7 @@ Firmware blobs are not in linux-firmware; ship device-specific files as:
 Note: rtl8723fs_config.bin is board-specific (UART baud/flow).
 
 Depends-on: 0005-Bluetooth-btrtl-Add-the-support-for-RTL8733BU.patch
-  (Aurknix mainline); or fold the USB+UART entries together for upstream.
+  (FrabbitOS mainline); or fold the USB+UART entries together for upstream.
 
 ---
 diff --git a/Documentation/devicetree/bindings/net/bluetooth/realtek,bluetooth.yaml b/Documentation/devicetree/bindings/net/bluetooth/realtek,bluetooth.yaml

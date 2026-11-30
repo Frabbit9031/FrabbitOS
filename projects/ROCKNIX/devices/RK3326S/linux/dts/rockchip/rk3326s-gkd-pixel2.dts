@@ -2,7 +2,7 @@
 /*
  * GameKiddy GKD Pixel 2 (RK3326S / PX30S), based on the working E6 DTS.
  *
- * Copyright (C) 2022-26 AURKNIX (https://github.com/AveyondFly)
+ * Copyright (C) 2022-26 FrabbitOS (https://github.com/AveyondFly)
  */
 
 /dts-v1/;

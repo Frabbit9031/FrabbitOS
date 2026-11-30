@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 # restore_emmc.sh
-# FRABBITOS eMMC Restore Script
+# FrabbitOS eMMC Restore Script
 # This script restores a raw .img file (created by backup_emmc.sh) to the eMMC.
 
 set -e

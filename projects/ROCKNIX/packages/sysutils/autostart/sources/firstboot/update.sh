@@ -646,7 +646,7 @@ case "${QUIRK_DEVICE}" in
         Set_system "RG35XX-Pro"
     ;;
 # 3326设备
-# 稀范科技
+# Frabbit
     "XiFan MyMini")
         echo "${QUIRK_DEVICE}"
         Set_system "MyMini"
@@ -957,7 +957,7 @@ case "${QUIRK_DEVICE}" in
 # 兜底
     *)
         echo "${QUIRK_DEVICE}"
-        Set_system "Aurknix"
+        Set_system "FrabbitOS"
     ;;
 esac
 

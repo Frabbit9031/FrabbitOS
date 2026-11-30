@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 ROCKNIX (https://github.com/ROCKNIX)
 #
-# Copy the factory eMMC bootloader and boot assets to the FRABBITOS TF card.
+# Copy the factory eMMC bootloader and boot assets to the FrabbitOS TF card.
 # Supports EmuELEC (EMUELEC) and AIS (AISROCK, partition name aisos).
 # Keep the distribution's selected DTBs and extlinux configuration intact.
 # --dry-run checks the real disks and lists assets without writing to them.

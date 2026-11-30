@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 
 # backup_emmc.sh
-# FRABBITOS eMMC Backup Script
+# FrabbitOS eMMC Backup Script
 # This script backs up the whole eMMC disk to /storage/roms/emmc_bak/emmc_backup.img.
 
 set -e

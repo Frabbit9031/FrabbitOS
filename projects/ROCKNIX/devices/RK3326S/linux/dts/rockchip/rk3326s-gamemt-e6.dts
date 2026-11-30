@@ -2,7 +2,7 @@
 /*
  * GameMT E6 (RK3326S / PX30S) — ported from 6.18 DTS for ROCKNIX 5.10 BSP.
  *
- * Copyright (C) 2022-26 AURKNIX (https://github.com/AveyondFly)
+ * Copyright (C) 2022-26 FrabbitOS (https://github.com/AveyondFly)
  */
 
 /dts-v1/;

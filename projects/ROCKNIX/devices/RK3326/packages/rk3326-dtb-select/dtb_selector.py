@@ -10,7 +10,7 @@ RK3326 掌机 DTB 选择器
   - 支持中英文界面切换
 
 支持设备：
-  R36S系列、安伯尼克、稀范科技、PowKiddy、Odroid 等 RK3326 掌机
+  R36S系列、安伯尼克、Frabbit、PowKiddy、Odroid 等 RK3326 掌机
 
 用法：
   python dtb_selector.py
@@ -240,24 +240,24 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
     "Game Console R45H": DtbEntry("rk3326-gameconsole-r45h.dtb", 202,),
     "Game Console R46H": DtbEntry("rk3326-gameconsole-r46h.dtb", 202,),
 
-    # 稀范科技
-    "稀范科技 MyMini": DtbEntry("rk3326-xifan-mymini.dtb", 101),
-    "稀范科技 Mini40": DtbEntry("rk3326-xifan-mini40.dtb", 101),
-    "稀范科技 XF35H": DtbEntry("rk3326-xifan-xf35h.dtb", 101),
-    "稀范科技 R36Max": DtbEntry("rk3326-xifan-r36max.dtb", 101),
-    "稀范科技 R36Pro": DtbEntry("rk3326-xifan-r36pro.dtb", 101),
-    "稀范科技 XF40H": DtbEntry("rk3326-xifan-xf40h.dtb", 100),
-    "稀范科技 XF40V": DtbEntry("rk3326-xifan-xf40v.dtb", 101),
-    "稀范科技 XF28": DtbEntry("rk3326-xifan-xf28.dtb", 101),
-    "稀范科技 DC35V": DtbEntry("rk3326-xifan-dc35v.dtb", 101),
-    "稀范科技 DC40V": DtbEntry("rk3326-xifan-dc40v.dtb", 101),
-    "稀范科技 DC45V": DtbEntry("rk3326-xifan-dc45v.dtb", 202),
-    "稀范科技 R36Max2": DtbEntry("rk3326-xifan-r36max2.dtb", 202),
-    "稀范科技 RF35H": DtbEntry("rk3326-xifan-rf35h.dtb", 101),
-    "稀范科技 RF40H": DtbEntry("rk3326-xifan-rf40h.dtb", 101),
-    "稀范科技 RF45V": DtbEntry("rk3326-xifan-rf45v.dtb", 202),
-    "稀范科技 XF45V": DtbEntry("rk3326-xifan-xf45v.dtb", 202),
-    "稀范科技 RF45H": DtbEntry("rk3326-xifan-rf45h.dtb", 101),
+    # Frabbit
+    "Frabbit MyMini": DtbEntry("rk3326-xifan-mymini.dtb", 101),
+    "Frabbit Mini40": DtbEntry("rk3326-xifan-mini40.dtb", 101),
+    "Frabbit XF35H": DtbEntry("rk3326-xifan-xf35h.dtb", 101),
+    "Frabbit R36Max": DtbEntry("rk3326-xifan-r36max.dtb", 101),
+    "Frabbit R36Pro": DtbEntry("rk3326-xifan-r36pro.dtb", 101),
+    "Frabbit XF40H": DtbEntry("rk3326-xifan-xf40h.dtb", 100),
+    "Frabbit XF40V": DtbEntry("rk3326-xifan-xf40v.dtb", 101),
+    "Frabbit XF28": DtbEntry("rk3326-xifan-xf28.dtb", 101),
+    "Frabbit DC35V": DtbEntry("rk3326-xifan-dc35v.dtb", 101),
+    "Frabbit DC40V": DtbEntry("rk3326-xifan-dc40v.dtb", 101),
+    "Frabbit DC45V": DtbEntry("rk3326-xifan-dc45v.dtb", 202),
+    "Frabbit R36Max2": DtbEntry("rk3326-xifan-r36max2.dtb", 202),
+    "Frabbit RF35H": DtbEntry("rk3326-xifan-rf35h.dtb", 101),
+    "Frabbit RF40H": DtbEntry("rk3326-xifan-rf40h.dtb", 101),
+    "Frabbit RF45V": DtbEntry("rk3326-xifan-rf45v.dtb", 202),
+    "Frabbit XF45V": DtbEntry("rk3326-xifan-xf45v.dtb", 202),
+    "Frabbit RF45H": DtbEntry("rk3326-xifan-rf45h.dtb", 101),
 
     # 安伯尼克
     "安伯尼克 RG351M": DtbEntry("rk3326-anbernic-rg351m.dtb", 101),
@@ -300,7 +300,7 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
 
 # ==== 分组 ====
 CATEGORIES: Dict[str, Dict[str, DtbEntry]] = {
-    "稀范科技": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("稀范科技 ")},
+    "Frabbit": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("Frabbit ")},
     "安伯尼克": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("安伯尼克 ")},
     "亿米创": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("YMC ")},
     "迪优米": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("Diium ")},
@@ -328,7 +328,7 @@ CATEGORIES: Dict[str, Dict[str, DtbEntry]] = {
 
 # ==== 厂商名称英文翻译 ====
 CATEGORY_TRANSLATIONS = {
-    "稀范科技": "Xifan Tech",
+    "Frabbit": "Xifan Tech",
     "安伯尼克": "Anbernic",
     "亿米创": "YMC",
     "迪优米": "Diium",
@@ -407,24 +407,24 @@ DEVICE_TRANSLATIONS = {
     "Game Console R45H": "Game Console R45H",
     "Game Console R46H": "Game Console R46H",
 
-    # 稀范科技
-    "稀范科技 MyMini": "Xifan MyMini",
-    "稀范科技 Mini40": "Xifan Mini40",
-    "稀范科技 XF35H": "Xifan XF35H",
-    "稀范科技 R36Max": "Xifan R36Max",
-    "稀范科技 R36Pro": "Xifan R36Pro",
-    "稀范科技 XF40H": "Xifan XF40H",
-    "稀范科技 XF40V": "Xifan XF40V",
-    "稀范科技 XF28": "Xifan XF28",
-    "稀范科技 DC35V": "Xifan DC35V",
-    "稀范科技 DC40V": "Xifan DC40V",
-    "稀范科技 DC45V": "Xifan DC45V",
-    "稀范科技 R36Max2": "Xifan R36Max2",
-    "稀范科技 RF35H": "Xifan RF35H",
-    "稀范科技 RF40H": "Xifan RF40H",
-    "稀范科技 RF45V": "Xifan RF45V",
-    "稀范科技 XF45V": "Xifan XF45V",
-    "稀范科技 RF45H": "Xifan RF45H",
+    # Frabbit
+    "Frabbit MyMini": "Xifan MyMini",
+    "Frabbit Mini40": "Xifan Mini40",
+    "Frabbit XF35H": "Xifan XF35H",
+    "Frabbit R36Max": "Xifan R36Max",
+    "Frabbit R36Pro": "Xifan R36Pro",
+    "Frabbit XF40H": "Xifan XF40H",
+    "Frabbit XF40V": "Xifan XF40V",
+    "Frabbit XF28": "Xifan XF28",
+    "Frabbit DC35V": "Xifan DC35V",
+    "Frabbit DC40V": "Xifan DC40V",
+    "Frabbit DC45V": "Xifan DC45V",
+    "Frabbit R36Max2": "Xifan R36Max2",
+    "Frabbit RF35H": "Xifan RF35H",
+    "Frabbit RF40H": "Xifan RF40H",
+    "Frabbit RF45V": "Xifan RF45V",
+    "Frabbit XF45V": "Xifan XF45V",
+    "Frabbit RF45H": "Xifan RF45H",
 
     # 安伯尼克
     "安伯尼克 RG351M": "Anbernic RG351M",
