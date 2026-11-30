@@ -24,12 +24,12 @@ verify() {
     restore
   fi
 
-  # Check if any configs are missing and restore everything if they are
-  if [ ! -s /storage/.config/retroarch/retroarch-core-options.cfg ] || \
-     [ ! -s /storage/.config/retroarch/retroarch.cfg ] || \
-     ! grep -q system.hostname /storage/.config/system/configs/system.cfg; then
-    rsync -a /usr/config/ /storage/.config
-  fi
+  # FrabbitOS: DISABLED rsync reset of /storage/.config.
+  # Upstream chksysconfig was overwriting user settings (ssh.enabled,
+  # system.language, system.hostname) on every boot whenever retroarch
+  # configs were missing. We keep the binary-corruption restore above
+  # as a safety net, but never mass-rsync the whole config tree.
+  true
 }
 
 case ${1} in
