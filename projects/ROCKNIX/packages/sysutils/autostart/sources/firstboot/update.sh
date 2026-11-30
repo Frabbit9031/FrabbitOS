@@ -665,71 +665,71 @@ case "${QUIRK_DEVICE}" in
     ;;
 # 3326设备
 # Frabbit
-    "XiFan MyMini")
+    "Xifan MyMini")
         echo "${QUIRK_DEVICE}"
         Set_system "MyMini"
         amixer -c 0 -M cset name="Playback Mux" HP
     ;;
-    "XiFan Mini40")
+    "Xifan Mini40")
         echo "${QUIRK_DEVICE}"
         Set_system "Mini40"
         amixer -c 0 -M cset name="Playback Mux" HP
     ;;
-    "XiFan XF35H")
+    "Xifan XF35H")
         echo "${QUIRK_DEVICE}"
         Set_system "XF35H"
         amixer -c 0 -M cset name="Playback Mux" HP
     ;;
-    "XiFan R36Max")
+    "Xifan R36Max")
         echo "${QUIRK_DEVICE}"
         Set_system "R36Max"
     ;;
-    "XiFan R36Pro")
+    "Xifan R36Pro")
         echo "${QUIRK_DEVICE}"
         Set_system "R36Pro"
     ;;
-    "XiFan XF40H")
+    "Xifan XF40H")
         echo "${QUIRK_DEVICE}"
         Set_system "XF40H"
     ;;
-    "XiFan XF40V")
+    "Xifan XF40V")
         echo "${QUIRK_DEVICE}"
         Set_system "XF40V"
     ;;
-    "XiFan XF28")
+    "Xifan XF28")
         echo "${QUIRK_DEVICE}"
         Set_system "XF28H"
     ;;
-    "XiFan DC35V")
+    "Xifan DC35V")
         echo "${QUIRK_DEVICE}"
         Set_system "DC35V"
     ;;
-    "XiFan DC40V")
+    "Xifan DC40V")
         echo "${QUIRK_DEVICE}"
         Set_system "DC40V"
     ;;
-    "XiFan DC45V")
+    "Xifan DC45V")
         echo "${QUIRK_DEVICE}"
         Set_system "DC45V"
     ;;
-    "XiFan R36Max2")
+    "Xifan R36Max2")
         echo "${QUIRK_DEVICE}"
         Set_system "R36Max2"
     ;;
-    "XiFan RF35H")
+    "Xifan RF35H")
         echo "${QUIRK_DEVICE}"
         Set_system "RF35H"
         amixer -c 0 -M cset name="Playback Mux" HP
     ;;
-    "XiFan RF40H")
+    "Xifan RF40H")
         echo "${QUIRK_DEVICE}"
         Set_system "RF40H"
     ;;
-    "XiFan RF45V")
+    "Xifan RF45V")
         echo "${QUIRK_DEVICE}"
         Set_system "RF45V"
     ;;
-    "XiFan XF45V")
+    "Xifan XF45V")
         echo "${QUIRK_DEVICE}"
         Set_system "XF45V"
     ;;

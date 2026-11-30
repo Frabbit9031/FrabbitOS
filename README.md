@@ -6,14 +6,14 @@ FrabbitOS is a Linux distribution for handheld gaming devices. It is an independ
 
 ## About FrabbitOS
 
-FrabbitOS is based on the open-source ROCKNIX distribution. In addition to the upstream features, it incorporates practical tools and fixes from the community-driven AURKNIX project (稀范科技 / KK maintainer), including a full suite of device management scripts under `MOD_TOOLS/`.
+FrabbitOS is based on the open-source ROCKNIX distribution. In addition to the upstream features, it incorporates practical tools and fixes from the community-driven AURKNIX project, including a full suite of device management scripts under `MOD_TOOLS/`.
 
 ### Attribution
 
 - **Base distribution:** [ROCKNIX](https://github.com/ROCKNIX/ROCKNIX) (GPL-3.0)
 - **Upstream lineage:** Batocera → LibreELEC → OpenELEC
 - **Community contributions merged:** AURKNIX MOD_TOOLS scripts (Backup/Restore/Install eMMC, Bootloader sync, Offline Upgrade, Power Button toggle, etc.) — GPL-2.0-or-later, original Copyright (C) ROCKNIX
-- **Brand identity:** FrabbitOS branding replaces AURKNIX/Xifan/稀范 references throughout; original ROCKNIX source code and upstream licenses are preserved
+- **Brand identity:** FrabbitOS branding replaces all prior third-party brand references throughout; original ROCKNIX source code and upstream licenses are preserved
 
 > **Note — device support requests:** Please **do not** open issues asking for support for devices not listed in this README. New device support depends entirely on whether a vendor or community member **donates a development unit**. Maintainers cannot reliably port to hardware they do not have — guessing from specs or marketing photos is not a viable path to a working image.
 
@@ -65,7 +65,7 @@ Independent ports apps:
 | ODROID-GO | Advance, Advance Black Edition, Super |
 | PortableGame | A10Mini, A10Mini-V4 |
 | Powkiddy | RGB10, RGB10X, RGB20S |
-| XiFan | DC35V, DC40V, DC45V, Mini40, MyMini, R36Max, R36Max2, R36Pro, RF35H, RF40H, RF45V, XF28, XF35H, XF40H, XF40V, XF45V |
+| Xifan | DC35V, DC40V, DC45V, Mini40, MyMini, R36Max, R36Max2, R36Pro, RF35H, RF40H, RF45V, XF28, XF35H, XF40H, XF40V, XF45V |
 
 #### RK3566 Devices — Generic image
 | Brand | Models |

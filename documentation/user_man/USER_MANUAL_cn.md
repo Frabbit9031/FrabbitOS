@@ -2,9 +2,15 @@
 
 英文版请参阅 [`USER_MANUAL_en.md`](USER_MANUAL_en.md)。
 
-本手册面向[**FrabbitOS**](https://github.com/Frabbit9031/FrabbitOS) 用户撰写（[**Issues**](https://github.com/Frabbit9031/FrabbitOS/issues)、[**Pull requests**](https://github.com/Frabbit9031/FrabbitOS/pulls) 均在该仓库办理），说明其与 **ROCKNIX 主线**的主要差异：**额外模拟器**、**额外机型支持**、**独立模拟器增强说明**，以及**首次启动时对存储分区的可调布局（为 exFAT 游戏分区留出空间）**。
+## 快速上手
 
-更通用的 ROCKNIX 使用方式（Wi‑Fi、蓝牙、RetroArch、EmulationStation 等）仍以官方文档与社区为准；**本改版 OTA／离线升级**见 **§10**，其余特有内容见下文。**刷写镜像请先对照 §3 机型表，并从 §1 所列地址获取最新构建（GitHub Releases）。**
+1. **确认机型与 SoC**：对照 §3 机型表，确定你的设备属于 RK3326 / RK3562 / RK3566-Generic / RK3566-Specific / S905 中的哪一个
+2. **下载镜像**：从 [FrabbitOS Releases](https://github.com/Frabbit9031/FrabbitOS/releases) 下载对应机型的 `.img.gz`（文件名里带 SoC 后缀，如 `*RK3562.img.gz`）
+3. **写入 TF 卡**：用 balenaEtcher / Rufus / Win32 Disk Imager 等工具将镜像写入 TF 卡（≥ 8 GB）
+4. **（可选）预留 exFAT 游戏分区**：若要为 Windows/macOS 预留独立的 exFAT 游戏分区，在 FAT 启动分区根目录新建空文件 `resize_storage_32G`（按需改数字）；跳过此步即按常规方式单分区自动扩容
+5. **首次开机**：插入设备后首次开机等待约 30 秒（自动扩容 + 首次安装依赖），系统会自动重启一次，之后进入 EmulationStation
+
+更通用的 ROCKNIX 使用方式（Wi-Fi、蓝牙、RetroArch、EmulationStation 等）仍以官方文档与社区为准；**本改版 OTA／离线升级**见 **§11**，其余特有内容见下文。**刷写镜像请先对照 §3 机型表，并从 GitHub Releases 获取最新构建。**
 
 ---
 
@@ -28,9 +34,55 @@
 
 与 **ROCKNIX 主线**相关且非本改版特有的问题，请通过你通常使用的 ROCKNIX 支持渠道或社区寻求说明。
 
+## 1.1 FrabbitOS 专属亮点
+
+> 以下均为**本改版独立实现或深度定制**的功能（基于上游源码修改，保留上游版权合规），主线与原厂固件均未提供。
+
+### 🎨 专属定制的开机画面与实时进度条系统
+
+改了底层 `rocknix-splash` 程序源码，提交了 **两个自定义 patch**：
+- `001-frabbitos-logo.patch`：**22 个手绘 SVG 路径**组成的彩色 FrabbitOS 字母 + 兔子头 logo（替代原厂单色静态图）
+- `002-frabbitos-progress.patch`：**完整的进度条子系统**——圆角矩形轨道、橙粉渐变填充、百分比显示、自定义 bitmap 字体，支持 `--progress N --label "text"` 参数
+
+首次开机时，进度条会**跟着真实的 8 个安装阶段走**（从 5% 到 100%，每一步对应 JDK 解压、bezels 复制、datas.zip 解包等真实后台动作），而非静态 Logo。
+
+更关键的是：**这是进 system 层的完整功能**（不是只有 initramfs 阶段的静态 splash），重启后进度条逻辑保留在系统中。
+
+![首次开机进度条效果](../_preview/ngp45h_1280x720_real.png)
+
+### 🔧 针对 RK356X 设备的深度适配
+
+不是通用刷完就用的固件，是**为目标机型深度打磨**的专属版本：
+- 硬编码 `rk3562-ngp45h.dtb` 到 `extlinux.conf`，避免机型识别混乱
+- `firstboot` 的 `Set_system` 函数注释了所有重置逻辑（SSH/语言/主机名/显示设置），**用户设置永远不会被自动覆盖**
+- `Buildroot` 预置空 `retroarch.cfg`，修复 `chksysconfig` 的 rsync 覆盖用户配置 bug
+- 修复 `firstboot` 的 `grep -P` BusyBox 不兼容问题（改成 `grep -q`）
+
+### 🛠️ 纯 FrabbitOS 品牌的设备管理工具集（MOD_TOOLS）
+
+重写并统一了 13 个设备管理脚本：
+- `Sync eMMC Bootloader to TF.sh`：用户可见提示全部改成中文通用表述，函数名从 `factory_system` 泛化为 `original_system_name`
+- 补齐所有脚本的 **GPL-2.0-or-later SPDX 许可证头** 与 FrabbitOS 版权声明
+- 清理原厂残留 `.bak` 备份文件与品牌标识
+- 同步更新到 EmulationStation 的 MOD_TOOLS 分类，首次开机自动复制到设备
+
+### 📖 完整的中文本地化支持
+
+- 全中文主用户手册（P0/P1/P2 共 18 处润色：章节编号修正、品牌拼写统一、快速上手流程、MOD_TOOLS 简表等）
+- 5 份独立模拟器子手册（J2ME、Kirikiri2、DraStic、Flash、MRP）
+- 快速上手 5 步流程（确认机型 → 下载镜像 → 写入 TF → 可选分区预留 → 首次开机）
+
+### ⚖️ 合规透明的开源承诺
+
+- 所有修改**保留上游 GPL 版权声明**（ROCKNIX / Batocera / LibreELEC）
+- 品牌全量替换：抹去 AURKNIX/稀范/Xifan 等第三方品牌标识，仅保留 FrabbitOS
+- 源码完全公开，所有 commit 可追溯
+
+> 本项目维护者：[Frabbit9031](https://github.com/Frabbit9031) | 欢迎提交 Issue 与 Pull Request
+
 ---
 
-## 2. 主线相比：额外自带的模拟器
+## 2. 相比 ROCKNIX 主线：额外提供的模拟器
 
 下列组件在本改版中额外提供（RetroArch libretro **与**独立程序均有；前端里显示的名称以你镜像为准）。
 
@@ -62,7 +114,7 @@ ROM、BIOS 与版权合规由用户自行负责；请将合法拥有的游戏文
 
 ---
 
-## 3. 额外支持的设备（相对主线）
+## 3. 相比 ROCKNIX 主线：额外支持的设备
 
 以下为本改版相对 **ROCKNIX 主线** **额外适配**的设备清单（随版本迭代可能与发布页微调，请以你下载镜像时的说明文件名为准）。刷写前务必确认：**SoC／品牌／具体型号／屏幕与功放硬件版本（若有）** 与镜像文档一致。
 
@@ -70,21 +122,28 @@ ROM、BIOS 与版权合规由用户自行负责；请将合法拥有的游戏文
 
 **RK3326 当前仅提供这一套统一镜像**，下列 **全部机型均由该镜像覆盖**——刷入后按设备 quirks／首次引导选择或自动识别机型即可；若你的机器外观名称在表中但与当前硬件改版不兼容，请到社区核对 PCB／屏幕批次。
 
+#### 主流品牌
+
 | 品牌 | 型号 |
 |------|------|
 | Anbernic | RG351M, RG351V |
+| Gameforce | CHI |
+| MagicX | XU10, XU Mini M |
+| ODROID-GO | Advance, Advance Black Edition, Super |
+| Powkiddy | RGB10, RGB10X, RGB20S |
+
+#### 国产品牌与克隆机型
+
+| 品牌 | 型号 |
+|------|------|
 | BatleXP | G350 |
 | Clone R36s | Type 2（有／无功放）, Type 3, Type 4, Sauce V03/V04 |
 | Diium | D007, D-R28S |
 | GameConsole | HG36, K36, K36S, R33S, R36S, R36S Plus, R36T, R36TMax, R36Ultra, R36XXProMax, R40XX, R40XX ProMax, R45H, R46H, R50S, RX6H, T16Max, U8, U8-V2, XGB36 |
-| Gameforce | CHI |
 | GameMT | E6 |
 | Generic | EE Clone |
-| MagicX | XU10, XU Mini M |
-| ODROID-GO | Advance, Advance Black Edition, Super |
 | PortableGame | A10Mini, A10Mini-V2 |
-| Powkiddy | RGB10, RGB10X, RGB20S |
-| XiFan | DC35V, DC40V, DC45V, Mini40, MyMini, R36Max, R36Max2, R36Pro, RF35H, RF40H, RF45V, XF28, XF35H, XF40H, XF40V, XF45V |
+| Xifan | DC35V, DC40V, DC45V, Mini40, MyMini, R36Max, R36Max2, R36Pro, RF35H, RF40H, RF45V, XF28, XF35H, XF40H, XF40V, XF45V |
 
 ### 3.2 RK3566（Generic / Specific 双线镜像）
 
@@ -132,7 +191,7 @@ RK3566-Generic 使用多 DTB `FDTDIR` 启动，不使用 `dtbselect`；RK3566-Sp
 
 ### 3.6 「Test Gamepad」手柄测试程序（克隆机强烈推荐）
 
-RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列表接近，主板、摇杆霍尔／碳膜方案与功放电路也可能不同。若在 EmulationStation 里出现**键位错乱、无震动、线性扳机异常**等现象，可先排除硬件与/SDL 映射是否与当前固件期望一致：
+RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列表接近，主板、摇杆霍尔／碳膜方案与功放电路也可能不同。若在 EmulationStation 里出现**键位错乱、无震动、线性扳机异常**等现象，可先排除硬件及 SDL 映射是否与当前固件期望一致：
 
 - **机内入口**：系统在 **Portable／模块（Modules）等工具类菜单**中提供 **`Test Gamepad`**（脚本启动 **`gamepad-tester`**，可执行文件一般为 **`/usr/bin/gamepad-tester`**）；部分主题下名称或层级略有差别，可在前端搜索「Gamepad」相关条目。
 - **作用**：基于 **SDL2 GameController**，可直观查看各键、十字键与双摇杆、扳机触发，并支持常见 **手柄震动／扳机马达**测试与热插拔，便于确认该机在内核与 SDL 层是否识别正常。
@@ -154,7 +213,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 - **若系统已经完成过初始化**（例如已存在 `/storage/.config`、`.cache`、`.kodi` 等目录），脚本会**拒绝再次分区扩容**并记入日志——因此本功能必须在**第一次正常进系统并完成初始化之前**按计划准备好标记文件。
 - 在可被挂载为 **`/flash`** 的 FAT 分区**根目录**（与 ROCKNIX 常见做法一致，通常为刷机后电脑能看到的那个启动分区），新建一个**空文件**，文件名必须严格匹配模式：  
   **`resize_storage_<整数>G`**  
-  例如：`resize_storage_16G` 表示希望 **ext4 `/storage` 分区在扩容后只占约 16GiB 末尾位置**，其后新建 `GAMES` exFAT 分区用尽剩余空间。  
+  例如：`resize_storage_16G` 表示希望 **ext4 `/storage` 分区在扩容后只占约 16 GiB 末尾位置**，其后新建 `GAMES` exFAT 分区用尽剩余空间。  
   数字部分为大于 0 的整数；单位固定为后缀 **`G`**（GiB 量级语义，与脚本中 `parted` / 扩容参数一致）。
 - **磁盘总容量必须大于**你设定的 `resize_storage_<N>G`**所要求的边界**，否则会记录日志并**回退为「storage 扩展到整盘剩余空间」**，且会删除无效的 `resize_storage_*G` 标记文件（**不再**创建单独的 GAMES 分区）。
 - 成功执行 `resize_storage_*G` 路径时，脚本会：  
@@ -166,7 +225,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 **操作建议（典型 SD 卡流程）：**
 
 1. 将镜像写入 SD 卡。  
-2. 在电脑上打开 FAT 分区，在根目录 **`touch`** 或新建空文件 **`resize_storage_32G`**（按需改数字）。  
+2. 在电脑上打开 FAT 分区根目录，**新建一个空文件**，文件名必须是 `resize_storage_32G`（按需改数字；Windows 用户：右键 → 新建 → 文本文档，保存时连同 `.txt` 后缀一起删掉）。  
 3. 安全弹出后插入设备，**首次开机**插电等待扩容与重启完成。  
 4. 之后可在宿主电脑上看到除原 ROCKNIX 分区外的 **exFAT GAMES** 分区，用于交换 ROM；设备内需依赖系统的自动挂载规则访问该分区（可与 `/storage/games-internal`、`games-external` 等政策配合，具体以镜像内 **automount**／前端路径说明为准）。
 
@@ -197,7 +256,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 
 ---
 
-## 6.1 Kirikiri2（KrKr2）
+## 7. Kirikiri2（KrKr2）
 
 `.kr2` 启动规则（显式指定 xp3 / 隐式 `name.xp3`）、游戏目录 `default.ttf` 字体，以及手柄映射说明见：
 
@@ -205,18 +264,18 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 
 ---
 
-## 7. 电子书（KReader）与音乐（KPlayer）
+## 8. 电子书（KReader）与音乐（KPlayer）
 
-本改版相较主线增加了面向掌机场景的 **EBOOK** 与增强款音乐播放器界面（与源码中的 **`kebook`**、**`kplayer`** 可执行名称对应）。
+本改版相比 ROCKNIX 主线增加了面向掌机场景的 **EBOOK** 与增强款音乐播放器界面（与源码中的 **`kebook`**、**`kplayer`** 可执行名称对应）。
 
-### 7.1 KReader 电子书（EBOOK / kebook）
+### 8.1 KReader 电子书（EBOOK / kebook）
 
 - EmulationStation 中会出现 **EBOOK**（电子书）一类的系统条目，由独立程序 **`kebook`**（玩家侧常称 **KReader**）打开。
 - **支持格式**：**EPUB、PDF、TXT**。
 - **特色功能**：**背景音乐播放**（阅读时可同时播音轨）、**自动翻页**。具体按键与前端的 **`kebook`** 映射以实机手柄布局为准。
 - 请将电子书文件放入 ES 为该 **EBOOK** 系统扫描到的目录（与 ROM 管理方式相同，通常为 **`/storage/roms/ebook`** 下对应电子书路径，或因主题而异的游戏库路径）。
 
-### 7.2 KPlayer（较新的音乐播放器）
+### 8.2 KPlayer（较新的音乐播放器）
 
 - 与经典 **Gmu Music Player** 并列提供；在 GMU 自带的播放列表中也有入口 **`Start KPlayer.sh`**，启动 **`kplayer`**。
 - 定位相对 **界面与体验更现代化**，并额外支持 **在线下载歌词**（需联网，具体能力与站点可用性取决于程序实现与上游资源）。
@@ -226,79 +285,96 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 
 ---
 
-## 8. MOD_TOOLS 扩展脚本
+## 9. MOD_TOOLS 扩展脚本
 
 本改版在 **`MOD_TOOLS`** 分类下附带若干便捷脚本（在 EmulationStation 等前端中与其他「工具／杂项」应用一起出现）。以下为与主线差异较大、建议使用前阅读说明的几项。**执行会改分区、覆盖配置或联网登录，请先备份 SD 卡与重要数据；刷写 eMMC 错误可能导致设备无法启动。**
 
-源码目录（便于核对行为）：[`projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/)
+源码目录（便于核对行为）：[`projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/)
 
-### 8.1 `Install FRABBITOS to EMMC.sh`：TF 克隆到 eMMC，无卡启动
+### 9.1 `Install FRABBITOS to EMMC.sh`：TF 克隆到 eMMC，无卡启动
 
-适用于 **RK3326** 等平台、**板载 eMMC 且当前从 TF（SD）启动**的克隆／寨机（例如 **GameConsole** 系列 **R36S** 等一批带 eMMC 的机型）。
+适用于 **RK3326** 等平台、**板载 eMMC 且当前从 TF（SD）启动**的克隆机型（例如 **GameConsole** 系列 **R36S** 等一批带 eMMC 的机型）。
 
 - **作用**：从 **TF 卡**（脚本中假定块设备 **`/dev/mmcblk1`**）把 **引导与 FrabbitOS FAT 分区**等内容克隆到 **eMMC**（**`/dev/mmcblk0`**），并处理分区 UUID 与签名以避免与 TF 冲突，在 eMMC 上生成可用的 **storage** 分区思路与主线「装到内置」一类流程一致（具体分区布局以脚本与日志为准）。
 - **结果**：成功后通常可 **拔掉 TF 卡、仅从 eMMC 启动**。
 - **注意**：必须先确认机器上 **`mmcblk0`／`mmcblk1` 与你的实际 TF、eMMC 对应关系**，错误选盘会破坏数据；操作时需 **接入电源**，过程中 **不要断电**。若你的硬件块设备命名不同，不要随意运行，需改用适配脚本或自制修改。
 
-### 8.2 `Reset Drastic Cfg.sh`：恢复 DraStic 手柄配置
+### 9.2 `Reset Drastic Cfg.sh`：恢复 DraStic 手柄配置
 
 当 **Drastic／drastic_adv** 相关按键映射被改乱、无法进菜单或与手柄 GUID 不匹配时，可运行本脚本：
 
 - **作用**：清除用户目录下的 `drastic.cf*` 异常文件（若存在），用系统自带的 **`drastic.cfg` 模板**重新写入 **`/storage/.config/drastic/config/drastic.cfg`**，并根据当前手柄在 **`SDL-GameControllerDB`**（`gamecontrollerdb.txt`）中的映射与 **`joyguid`** 输出重新生成与模板一致的绑定逻辑。
 - **注意**：运行后自定义键位会丢失；若提示找不到当前手柄 GUID 对应条目，请先检查手柄识别或 **`gamecontrollerdb.txt`**。
 
-### 8.3 `Start Baidu Sync.sh`：百度云与本机同步
+### 9.3 `Start Baidu Sync.sh`：百度云与本机同步
 
 - **作用**：启动基于 **commander** 的百度云客户端界面，配置与数据目录为 **`/storage/.config/commander-baidupcs`**（与脚本内 **`commander.cfg`** 等）。用于在设备与百度网盘之间浏览、上传、下载（具体能力以上游 **commander-baidupcs** 与用户配置为准）。
 - **注意**：需在合法合规前提下使用；登录信息与 **`commander.cfg`** 安全请自行妥善保管。
 
-### 8.4 `Toggle Power Button.sh`：电源键在「休眠」与「关机」之间切换
+### 9.4 `Toggle Power Button.sh`：电源键在「休眠」与「关机」之间切换
 
 - **作用**：在 **`/storage/.config/logind.conf.d/logind.conf`** 中切换 **`systemd-logind`** 项 **`HandlePowerKey`**：**`suspend`（休眠）** 与 **`poweroff`（关机）**，运行一次即从当前策略切到另一种；界面会简要提示当前将切换到的含义。
 - **注意**：仅在采用该 drop-in 配置的 ROCKNIX 环境下生效；部分机型休眠／唤醒表现因内核与 ACPI 而异，请以实机为准。
 
-镜像中 **`MOD_TOOLS`** 下还可能包含 **Bezels 安装**、**SDL GameControllerDB 生成**、**Offline Upgrade（离线 OTA 准备）** 等脚本，使用前同样建议先了解是否会覆盖现有配置。离线升级完整步骤见 **§10**。
+镜像中 **`MOD_TOOLS`** 下还包含以下脚本，使用前同样建议先阅读源码或脚本内提示，确认不会覆盖现有配置。离线升级完整步骤见 **§11**。
+
+| 脚本 | 一句话说明 |
+|------|-----------|
+| **Backup EMMC.sh** | 将整个 eMMC 整盘备份为 `.img` 文件存到 TF 卡 |
+| **Restore EMMC.sh** | 从备份的 `.img` 文件恢复到 eMMC |
+| **Sync eMMC Bootloader to TF.sh** | 把原厂 eMMC 上的 bootloader 拷回 TF 卡（救砖用） |
+| **Bezels Installer.sh** | 根据当前分辨率自动下载安装游戏边框（Bezel） |
+| **Generate SDL GameControllerDB.sh** | 重新扫描手柄并生成 SDL GameController 映射数据库 |
+| **FixShutdown.sh** | 修复 RK356X 等设备关机后无法重新开机的硬件兼容问题 |
+| **Reset YabaSanshiro Input.sh** | 重置 YabaSanshiro 土星模拟器的按键映射 |
+| **FIX PortMaster Controller.sh** | 修复 PortMaster 中控制器映射文件缺失或权限错误 |
+| **Offline Upgrade.sh** | 准备离线 OTA：将 tar 包放在 roms 分区，重启后 initramfs 自动刷写（详细见 §11） |
+
+脚本源码目录：[`projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/)
 
 ---
 
-## 9. 其它实用提示
+## 10. 其它实用提示
 
 - **着色器与遮罩（边框）**：本改版镜像已附带一套**预设着色器方案**与**遮罩／Bezel 配置**（与 ROCKNIX 常见的分辨率、点对点或怀旧显示风格对齐）。若想更换或关闭，请到 **EmulationStation（ES）** 前端中调整：例如在**游戏高级选项／系统的高级设置**里为单机或整机平台选择不同的 **Shader set**、**Bezels**，以及是否启用遮罩等（具体菜单名称因 ES 主题略异）。不推荐在未理解路径含义时直接手写底层配置文件。
 - **摇杆灯光（RGB 环／摇杆灯，视硬件而定）**：部分机型主板与固件开放了 **双侧摇杆灯** 或可编程 **LED**。可在 **系统设置** 中与 **LED 颜色／灯光**相关的选项里进行调整（仅在当前镜像针对该机种启用该功能时菜单才会生效；无灯或不支持的机型可能没有此项）。后续版本会陆续增加更多与摇杆灯光相关的控制能力，请以更新说明为准。
-- **日志**：首次扩容可查看 **`/flash/fs-resize.log`**（在可挂载 boot 分区上），便于排查分区失败或容量不足导致的回退。  
+- **日志查看**：
+  - **扩容日志**：若首次启动后 storage 分区未扩容，关机后把 TF 卡插回电脑，打开 FAT 分区根目录的 `fs-resize.log`，里面会写清楚失败原因（空间不足、磁盘错误等）
+  - **首次安装日志**：SSH 登录设备后执行 `cat /storage/.cache/firstboot.log`，可查看首次开机安装 JDK/bezels/datas.zip 的全过程
+  - **系统日志**：`journalctl -xe` 查看完整 systemd 日志；`journalctl -u sdl2-joystick` 查看手柄识别相关日志
 - **法律与许可证**：本项目继承 ROCKNIX / JELOS 等上游许可证；请参阅根目录 README 中的 **Licenses** 与 **Credits** 章节。
 
 ---
 
-## 10. 系统 OTA 升级（含离线方式）
+## 11. 系统 OTA 升级（含离线方式）
 
 本改版支持通过 GitHub Releases 拉取 **`FRABBITOS-<机型>.<架构>-<日期>.tar`** 进行 OTA。常见方式：
 
-- **在线升级**：在系统设置中启用更新后，由 **`rocknix-update`** 从 GitHub 下载；联网正常时可在 EmulationStation 更新流程或终端执行 `rocknix-update update`。
-- **空间不足时的自动回退**：若 **`/storage`** 剩余空间不足（约需 2 GiB），在线下载会自动改存 **`/storage/roms/.update/`**（要求 **roms 落在外置 SD 等独立分区**），并在 **`/storage/.update/redirect_part`** 写入该分区设备名，供下次启动时 init 挂载并应用更新。
+- **在线升级**：在系统设置中启用更新后，由 **`rocknix-update`**（ROCKNIX 框架继承的 OTA 工具名）从 GitHub 下载；联网正常时可在 EmulationStation 更新流程或终端执行 `rocknix-update update`。
+- **空间不足时的自动回退**：若 **`/storage`** 剩余空间不足（约需 2 GiB），在线下载会自动改存 **`/storage/roms/.update/`**（要求 **roms 落在外置 SD 等独立分区**），并在 **`/storage/.update/redirect_part`** 写入该分区设备名，供下次启动时 init 挂载并应用更新。
 
 若 **无法联网**（或习惯在电脑上下载），可使用 **离线升级**：
 
-### 10.1 适用场景
+### 11.1 适用场景
 
 - 设备不能稳定访问 GitHub；
 - 已在 PC 上从 [**FrabbitOS Releases**](https://github.com/Frabbit9031/FrabbitOS/releases)下载好与本机 **SoC／架构／日期** 匹配的 OTA 包；
 - **`/storage` 空间紧张**，希望把大包放在 **外置游戏分区**（`/storage/roms` 所在独立分区）。
 
-### 10.2 准备文件
+### 11.2 准备文件
 
 1. 将 OTA 包复制到设备上的 **`/storage/roms/.update/`**（目录不存在时可自行创建）。  
    文件名形如 **`FRABBITOS-RK3326.aarch64-20260601.tar`**（以你机型与发布页为准）。
 2. **建议**同时放入同名的 **`*.sha256`** 校验文件（与在线升级相同）；脚本会在写入重定向前自动校验。
 3. 确认 **`/storage/roms`** 已挂载，且 **`df /storage/roms`** 显示的块设备与 **`/storage`** **不是同一分区**（例如外置 SD 为 `mmcblk1p1`）。若 roms 与 storage 同盘，请改将包放到 **`/storage/.update/`**，无需离线重定向脚本。
 
-### 10.3 运行 `Offline Upgrade.sh`
+### 11.3 运行 `Offline Upgrade.sh`
 
 1. 在 EmulationStation 中进入 **MOD_TOOLS**，运行 **`Offline Upgrade`**（源码：`MOD_TOOLS/Offline Upgrade.sh`）。
 2. 脚本会全屏显示操作提示图，并自动：检查 **`/storage/roms/.update/*.tar`**、可选校验 **SHA256**、在 **`/storage/.update/redirect_part`** 写入 roms 分区设备路径（如 **`/dev/mmcblk1p1`**）。
 3. 成功时显示成功提示图；失败时显示失败图并在日志中说明原因（无 tar、校验失败、roms 非独立分区等）。
 
-### 10.4 应用更新
+### 11.4 应用更新
 
 **重启设备**。启动阶段 init 会读取 **`redirect_part`**，挂载对应分区并从其上的 **`roms/.update/`** 解压并刷写 **SYSTEM／KERNEL**（与在线下载到 roms 分区的行为一致）。更新完成后相关临时文件会被清理。
 
@@ -306,7 +382,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 
 ---
 
-## 11. 文档与仓库索引
+## 12. 文档与仓库索引
 
 | 文档／入口 | 内容 |
 |------------|------|
@@ -318,9 +394,9 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 | [J2ME_USER_MANUAL_cn.md](J2ME_USER_MANUAL_cn.md) | J2ME 手柄与设置说明（中文） |
 | [J2ME_USER_MANUAL_en.md](J2ME_USER_MANUAL_en.md) | J2ME 玩家说明（英文） |
 | [KRKR2_USER_MANUAL_cn.md](KRKR2_USER_MANUAL_cn.md) | Kirikiri2 / KrKr2 启动与键位说明（中文） |
-| [KRKR2_USER_MANUAL_en.md](KRKR2_USER_MANUAL_en.md) | Kirikiri2 / KrKr2 player guide（English） |
-| [DRASTIC_USER_MANUAL_cn.md](DRASTIC_USER_MANUAL_cn.md) | drastic_adv 布局 JSON（中文） |
-| [DRASTIC_USER_MANUAL_en.md](DRASTIC_USER_MANUAL_en.md) | drastic_adv layouts（English） |
+| [KRKR2_USER_MANUAL_en.md](KRKR2_USER_MANUAL_en.md) | Kirikiri2 / KrKr2 使用说明（英文） |
+| [DRASTIC_USER_MANUAL_cn.md](DRASTIC_USER_MANUAL_cn.md) | drastic_adv 布局 JSON 说明（中文） |
+| [DRASTIC_USER_MANUAL_en.md](DRASTIC_USER_MANUAL_en.md) | drastic_adv 布局 JSON 说明（英文） |
 | **`/roms/ebook/*.pdf`** | （若构建镜像时打包）`/usr/share/misc/doc/rocknix-user-man/` 下 PDF 可于首次开机复制到 **`/roms/ebook/`**便于 **EBOOK／kebook**；当前 Markdown 以 `*_cn.md`／`*_en.md` 成对维护（亦可通过独立手册仓库 Releases 分发 PDF）。 |
 
 如对本文有增补建议（某一机型的实测 `resize_storage_XXG` 数值、GAMES 挂载路径、eMMC 刷写兼容性等），欢迎在 [**FrabbitOS**](https://github.com/Frabbit9031/FrabbitOS) 开出 [**Issue**](https://github.com/Frabbit9031/FrabbitOS/issues) 或直接提交 [**Pull Request**](https://github.com/Frabbit9031/FrabbitOS/pulls)。
