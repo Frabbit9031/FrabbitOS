@@ -30,6 +30,16 @@ PKG_CMAKE_OPTS_TARGET+=" -DROCKNIX=1 \
                          -DENABLE_PULSE=1 \
                          -DUSE_SYSTEM_PUGIXML=1"
 
+post_unpack() {
+  # FrabbitOS branding: use sed instead of patch to tolerate upstream code drift
+  find ${PKG_BUILD}/es-app/src -type f \( -name "*.cpp" -o -name "*.h" \) 2>/dev/null | while read f; do
+    sed -i 's/"ROCKNIX"/"FrabbitOS"/g; s/"rocknix"/"frabbitos"/g' "$f" 2>/dev/null || true
+    sed -i 's/ROCKNIX-Emulationstation/FrabbitOS-Emulationstation/g' "$f" 2>/dev/null || true
+    sed -i 's/ENABLE ROCKNIX SCREENSHOT/ENABLE FrabbitOS SCREENSHOT/g' "$f" 2>/dev/null || true
+    sed -i 's/BATOCERA SPLASH IMAGE/FrabbitOS SPLASH IMAGE/g' "$f" 2>/dev/null || true
+  done
+}
+
 pre_configure_target() {
   for key in SCREENSCRAPER_DEV_LOGIN \
         GAMESDB_APIKEY \
