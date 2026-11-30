@@ -154,7 +154,7 @@ cat <<EOF >${INSTALL}/etc/os-release
 OS_NAME="FrabbitOS"
 PRETTY_NAME="FrabbitOS"
 OS_VERSION="${OS_VERSION}"
-OS_BUILD="rocknix"
+OS_BUILD="frabbitos"
 GIT_ORGANIZATION="${GIT_ORGANIZATION}"
 GIT_REPO="${GIT_REPO}"
 HOME_URL="${HOME_URL}"
