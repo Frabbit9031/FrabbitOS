@@ -41,20 +41,24 @@ function Test_Button_B(){
 
 function Set_system() {
     SYSCFG="/storage/.config/system/configs/system.cfg"
-    sed -i -e '/system.hostname\=/c\system.hostname\='"${1}"'' ${SYSCFG}
-    sed -i -e '/system\.display_mode_hdmi\=/d' ${SYSCFG}
-    sed -i -e '/system\.display_mode\=/d' ${SYSCFG}
+    # FrabbitOS: 只在首次安装时初始化 hostname，已存在则保留用户设置
+    if ! grep -q "^system.hostname=" ${SYSCFG} 2>/dev/null; then
+        sed -i -e '/^$/a\system.hostname\='"${1}"'' ${SYSCFG}
+    fi
+    # FrabbitOS: 不再强制删除 display_mode（用户的 HDMI 设置会被重置）
+    # sed -i -e '/system\.display_mode_hdmi\=/d' ${SYSCFG}
+    # sed -i -e '/system\.display_mode\=/d' ${SYSCFG}
 
     if [ "$UPDATE_MODE" != "device_change" ]; then
-        sed -i -e '/audio.volume\=/c\audio.volume\=60' ${SYSCFG}
-        sed -i -e '/rotate.root.password\=/c\rotate.root.password\=0' ${SYSCFG}
-        # FrabbitOS: 不再强制关闭 ssh/samba/updates/autohotkeys
-        # 用户的设置应该持久化，每次重启重置会破坏用户体验
+        # FrabbitOS: 所有用户设置都保留，不再强制重置
+        # sed -i -e '/audio.volume\=/c\audio.volume\=60' ${SYSCFG}
+        # sed -i -e '/rotate.root.password\=/c\rotate.root.password\=0' ${SYSCFG}
         # sed -i -e '/samba.enabled\=/c\samba.enabled\=0' ${SYSCFG}
         # sed -i -e '/ssh.enabled\=/c\ssh.enabled\=0' ${SYSCFG}
         # sed -i -e '/updates.enabled\=/c\updates.enabled\=0' ${SYSCFG}
         # sed -i -e '/system.autohotkeys\=/c\system.autohotkeys\=0' ${SYSCFG}
-        sed -i -e '/global.retroarch.menu_driver\=/c\global.retroarch.menu_driver\=ozone' ${SYSCFG}
+        # sed -i -e '/global.retroarch.menu_driver\=/c\global.retroarch.menu_driver\=ozone' ${SYSCFG}
+        true
     fi
 }
 
@@ -248,10 +252,10 @@ else
 fi
 
 if [ "$UPDATE_MODE" != "device_change" ]; then
-    # FrabbitOS: 如果用户已经选过语言（system.cfg 里不是默认的 en_US），不再等待
-    EXISTING_LANG=$(grep -oP '(?<=system\.language\=).*' /storage/.config/system/configs/system.cfg 2>/dev/null)
+    # FrabbitOS: 如果用户已经选过语言（system.cfg 里有 system.language 条目），不再等待
+    # 用 BusyBox 兼容的 sed 写法（grep -P 不被 BusyBox 支持）
     ALREADY_SET=0
-    if [ -n "$EXISTING_LANG" ] && [ "$EXISTING_LANG" != "en_US" ] && [ "$EXISTING_LANG" != "" ]; then
+    if grep -q "^system\.language=" /storage/.config/system/configs/system.cfg 2>/dev/null; then
         ALREADY_SET=1
     fi
 
