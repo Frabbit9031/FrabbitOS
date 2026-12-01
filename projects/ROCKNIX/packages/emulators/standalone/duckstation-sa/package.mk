@@ -11,10 +11,10 @@ PKG_TOOLCHAIN="manual"
 
 case ${TARGET_ARCH} in
   x86_64)
-    PKG_URL="${PKG_SITE}/releases/download/v${PKG_VERSION}/DuckStation-x64.AppImage"
+    PKG_URL="${PKG_SITE}/releases/download/latest/DuckStation-x64.AppImage"
   ;;
   aarch64)
-    PKG_URL="${PKG_SITE}/releases/download/v${PKG_VERSION}/DuckStation-arm64.AppImage"
+    PKG_URL="${PKG_SITE}/releases/download/latest/DuckStation-arm64.AppImage"
   ;;
 esac
 

@@ -45,6 +45,17 @@ else
 fi
 ###
 
+### Fix default extlinux.conf for FrabbitOS
+# - Change LABEL ROCKNIX -> FrabbitOS (brand)
+# - Fix default DTB to ngp45h (RK3562 unified image defaults to rg52mini-v1, breaks NGP45H booting)
+if [ -f "$BOOT_ROOT/extlinux/extlinux.conf" ]; then
+  sed -i 's/^LABEL ROCKNIX/LABEL FrabbitOS/' $BOOT_ROOT/extlinux/extlinux.conf
+  if grep -q "rk3562-rg52mini-v1.dtb" $BOOT_ROOT/extlinux/extlinux.conf; then
+    sed -i 's/rk3562-rg52mini-v1.dtb/rk3562-ngp45h.dtb/g' $BOOT_ROOT/extlinux/extlinux.conf
+    echo "Fixed default DTB: rg52mini-v1 -> ngp45h"
+  fi
+fi
+
 echo "Updating device trees..."
 [ "$DT_SOC" = "rk3326" ] && DT_LOC=$BOOT_ROOT || DT_LOC=$BOOT_ROOT/device_trees
 DT_SRC=$SYSTEM_ROOT/usr/share/bootloader/device_trees
