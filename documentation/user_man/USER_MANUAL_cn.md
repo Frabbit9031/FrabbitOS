@@ -1,4 +1,4 @@
-# FrabbitOS 用户手册（中文）
+﻿# FrabbitOS 用户手册（中文）
 
 英文版请参阅 [`USER_MANUAL_en.md`](USER_MANUAL_en.md)。
 
@@ -289,7 +289,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 
 本改版在 **`MOD_TOOLS`** 分类下附带若干便捷脚本（在 EmulationStation 等前端中与其他「工具／杂项」应用一起出现）。以下为与主线差异较大、建议使用前阅读说明的几项。**执行会改分区、覆盖配置或联网登录，请先备份 SD 卡与重要数据；刷写 eMMC 错误可能导致设备无法启动。**
 
-源码目录（便于核对行为）：[`projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/)
+源码目录（便于核对行为）：[`projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/)
 
 ### 9.1 `Install FRABBITOS to EMMC.sh`：TF 克隆到 eMMC，无卡启动
 
@@ -330,7 +330,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 | **FIX PortMaster Controller.sh** | 修复 PortMaster 中控制器映射文件缺失或权限错误 |
 | **Offline Upgrade.sh** | 准备离线 OTA：将 tar 包放在 roms 分区，重启后 initramfs 自动刷写（详细见 §11） |
 
-脚本源码目录：[`projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/misc/modules/sources/MOD_TOOLS/)
+脚本源码目录：[`projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/`](projects/ROCKNIX/packages/virtual/emulators/sources/MOD_TOOLS/)
 
 ---
 
