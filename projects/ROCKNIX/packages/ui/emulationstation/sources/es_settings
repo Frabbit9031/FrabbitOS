@@ -60,4 +60,4 @@ if (( ${#IMPORT_VARIABLES[@]} )); then
   systemctl import-environment "${IMPORT_VARIABLES[@]}"
 fi
 
-set_kill set "emulationstation frabbitos-frontend"
+set_kill set "emulationstation"
