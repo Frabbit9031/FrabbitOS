@@ -1,0 +1,41 @@
+{
+  "name": "PS5 蓝夜",
+  "colors": {
+    "background": "#0B1020",
+    "backgroundAlt": "#121A2E",
+    "surface": "#16203A",
+    "surfaceAlt": "#1E2B4C",
+    "text": "#EDF1FA",
+    "textMuted": "#8C9AB8",
+    "accent": "#3B82F6",
+    "accentText": "#FFFFFF",
+    "border": "#2A3A5E"
+  },
+  "topbar": {
+    "enabled": false,
+    "height": 56,
+    "title": "FrabbitOS"
+  },
+  "fonts": {
+    "titleSize": 30,
+    "itemSize": 21,
+    "smallSize": 15
+  },
+  "systems": {
+    "layout": "grid",
+    "columns": 5,
+    "rows": 2,
+    "gap": 14,
+    "radius": 10,
+    "labels": true
+  },
+  "games": {
+    "layout": "grid",
+    "columns": 4,
+    "rows": 2,
+    "gap": 16,
+    "radius": 10,
+    "preview": false
+  },
+  "selectionScale": true
+}

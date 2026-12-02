@@ -96,7 +96,7 @@ EOF
 function quit() {
         ${VERBOSE} && log $0 "Cleaning up and exiting"
         bluetooth enable
-        set_kill set "emulationstation"
+        set_kill set "emulationstation frabbitos-frontend"
         clear_screen
         DEVICE_CPU_GOVERNOR=$(get_setting system.cpugovernor)
         ${DEVICE_CPU_GOVERNOR}

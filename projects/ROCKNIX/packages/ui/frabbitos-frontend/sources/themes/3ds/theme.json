@@ -1,0 +1,41 @@
+{
+  "name": "3DS 清新",
+  "colors": {
+    "background": "#F2F4F8",
+    "backgroundAlt": "#E6EAF2",
+    "surface": "#FFFFFF",
+    "surfaceAlt": "#E8EDF7",
+    "text": "#1D2433",
+    "textMuted": "#7C879C",
+    "accent": "#2D7FF9",
+    "accentText": "#FFFFFF",
+    "border": "#CFD8E8"
+  },
+  "topbar": {
+    "enabled": true,
+    "height": 58,
+    "title": "FrabbitOS"
+  },
+  "fonts": {
+    "titleSize": 27,
+    "itemSize": 20,
+    "smallSize": 15
+  },
+  "systems": {
+    "layout": "grid",
+    "columns": 4,
+    "rows": 2,
+    "gap": 16,
+    "radius": 20,
+    "labels": true
+  },
+  "games": {
+    "layout": "list",
+    "columns": 3,
+    "rows": 2,
+    "gap": 16,
+    "radius": 14,
+    "preview": true
+  },
+  "selectionScale": true
+}
