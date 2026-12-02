@@ -159,17 +159,22 @@ makeinstall_target() {
     cp ${PKG_DIR}/scripts/call_achievements_hooks.sh ${INSTALL}/usr/share/libretro
 
   mkdir -p ${INSTALL}/usr/share/misc/
-  curl -fsSL https://api.github.com/repos/AveyondFly/bezels/releases/latest \
+  # bezels are optional cosmetic assets. The GitHub API call can hit the
+  # unauthenticated rate limit (HTTP 403) on shared CI runners, so do not
+  # fail the whole build when they are unavailable.
+  curl -fsSL https://api.github.com/repos/AveyondFly/bezels/releases/latest 2>/dev/null \
     | sed -n 's/.*"browser_download_url": "\(https:\/\/github\.com\/AveyondFly\/bezels\/releases\/download\/[^"]*\/bezels_[^"]*\.zip\)".*/\1/p' \
-    > ${PKG_BUILD}/bezels.urls
-  [ -s ${PKG_BUILD}/bezels.urls ] || { echo "(bezels assets not found)" ; exit 1 ; }
-
-  while read -r bezel_url
-  do
-    bezel_zip=${bezel_url##*/}
-    curl -fLo ${PKG_BUILD}/${bezel_zip} ${bezel_url}
-    cp ${PKG_BUILD}/${bezel_zip} ${INSTALL}/usr/share/misc/
-  done < ${PKG_BUILD}/bezels.urls
+    > ${PKG_BUILD}/bezels.urls || true
+  if [ -s ${PKG_BUILD}/bezels.urls ]; then
+    while read -r bezel_url
+    do
+      bezel_zip=${bezel_url##*/}
+      curl -fLo ${PKG_BUILD}/${bezel_zip} "${bezel_url}" || continue
+      cp ${PKG_BUILD}/${bezel_zip} ${INSTALL}/usr/share/misc/
+    done < ${PKG_BUILD}/bezels.urls
+  else
+    echo "(bezels assets not found, skipping bezels)"
+  fi
 }
 
 post_install() {
