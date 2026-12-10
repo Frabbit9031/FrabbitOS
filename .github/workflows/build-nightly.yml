@@ -526,6 +526,7 @@ jobs:
          repo: FrabbitOS-nightly
      - name: Install and login BaiduPCS-Go
        if: env.new_commits == 'true' || needs.set-envs.outputs.DEBUG == 'yes'
+       continue-on-error: true
        run: |
          curl -Lo pcs.zip https://github.com/qjfoidnh/BaiduPCS-Go/releases/download/v4.0.0/BaiduPCS-Go-v4.0.0-linux-amd64.zip
          unzip pcs.zip
@@ -536,6 +537,7 @@ jobs:
          BaiduPCS-Go who > /dev/null 2>&1
      - name: Upload files to Baidu Cloud
        if: env.new_commits == 'true' || needs.set-envs.outputs.DEBUG == 'yes'
+       continue-on-error: true
        run: |
          BaiduPCS-Go mkdir "/frabbitos" 2>/dev/null || true
          if [ "${{ needs.set-envs.outputs.DEBUG }}" = "yes" ]; then
@@ -633,6 +635,7 @@ jobs:
           bodyFile: "release-body.md"
 
       - name: Install and login BaiduPCS-Go
+        continue-on-error: true
         run: |
           curl -Lo pcs.zip https://github.com/qjfoidnh/BaiduPCS-Go/releases/download/v4.0.0/BaiduPCS-Go-v4.0.0-linux-amd64.zip
           unzip pcs.zip
@@ -642,6 +645,7 @@ jobs:
           BaiduPCS-Go login -cookies="${{ secrets.BAIDU_COOKIE }}" > /dev/null 2>&1
           BaiduPCS-Go who > /dev/null 2>&1
       - name: Upload files to Baidu Cloud
+        continue-on-error: true
         run: |
           BaiduPCS-Go mkdir "/frabbitos" 2>/dev/null || true
           BaiduPCS-Go mkdir "/frabbitos/stable" 2>/dev/null || true
