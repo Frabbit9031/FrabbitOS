@@ -9,7 +9,7 @@ on:
         default: false
         type: boolean
       debug:
-        description: 'Debug build — upload .img.gz to Baidu Netdisk only (no GitHub distribution-nightly release). Ignored when Official release is checked.'
+        description: 'Debug build — upload .img.gz to Baidu Netdisk only (no GitHub FrabbitOS-nightly release). Ignored when Official release is checked.'
         required: false
         default: false
         type: boolean
@@ -494,9 +494,9 @@ jobs:
        id: create-nightly-tag
        if: needs.set-envs.outputs.DEBUG != 'yes'
        run: |
-         git remote add distribution-nightly https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository_owner }}/distribution-nightly.git
-         git fetch distribution-nightly --tags
-         COMMIT=$(git rev-list distribution-nightly --tags --max-count=1 2>/dev/null || echo "")
+         git remote add FrabbitOS-nightly https://x-access-token:${{ steps.app-token.outputs.token }}@github.com/${{ github.repository_owner }}/FrabbitOS-nightly.git
+         git fetch FrabbitOS-nightly --tags
+         COMMIT=$(git rev-list FrabbitOS-nightly --tags --max-count=1 2>/dev/null || echo "")
          if [ -n "$COMMIT" ]; then
            COMMIT_MSG=$(printf "Changelog since last nightly:\n\n%s" \
            "$(git log --max-count=100 --format="- %s (by %an)" $COMMIT..$GITHUB_SHA | grep -v "Merge pull request")")
@@ -508,9 +508,9 @@ jobs:
          echo "EOF" >> "$GITHUB_OUTPUT"
          git config --unset-all http.https://github.com/.extraheader
          git tag -f nightly-${{ env.DATE }}
-         git push -f distribution-nightly nightly-${{ env.DATE }}
+         git push -f FrabbitOS-nightly nightly-${{ env.DATE }}
          echo "new_commits=true" >> $GITHUB_ENV
-         git remote rm distribution-nightly
+         git remote rm FrabbitOS-nightly
      - name: release nightly
        if: env.new_commits == 'true' && needs.set-envs.outputs.DEBUG != 'yes'
        uses: ncipollo/release-action@v1
@@ -523,7 +523,7 @@ jobs:
          immutableCreate: true
          body: ${{ steps.create-nightly-tag.outputs.commit_msg }}
          token: ${{ steps.app-token.outputs.token }}
-         repo: distribution-nightly
+         repo: FrabbitOS-nightly
      - name: Install and login BaiduPCS-Go
        if: env.new_commits == 'true' || needs.set-envs.outputs.DEBUG == 'yes'
        run: |
