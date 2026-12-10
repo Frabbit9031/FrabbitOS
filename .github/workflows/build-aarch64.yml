@@ -51,8 +51,28 @@ jobs:
 
       - name: Retrieve ccache
         run: |
-          URL="https://github.com/${{ github.repository_owner }}/${{ vars.CACHE_REPO || 'distribution-cache' }}/releases/download/ccache/ccache-aarch64-${{ inputs.DEVICE }}.tar"
-          curl -L --fail --silent --show-error "$URL" | tar -xvf - || echo "Cache archive not found, skipping."     
+          BASE="https://github.com/${{ github.repository_owner }}/${{ vars.CACHE_REPO || 'distribution-cache' }}/releases/download/ccache"
+          PREFIX="ccache-aarch64-${{ inputs.DEVICE }}.tar.part-"
+          found_any=0
+          for suffix in $(printf "%s\n" {a..z}{a..z}); do
+            FILE="${PREFIX}${suffix}"
+            URL="${BASE}/${FILE}"
+            if curl -L --fail --silent --show-error -o "$FILE" "$URL"; then
+              echo "Downloaded $FILE"
+              found_any=1
+            else
+              echo "No more parts found at $URL"
+              break
+            fi
+          done
+          if [ "$found_any" -eq 1 ]; then
+            cat ${PREFIX}* > ccache.tar
+            tar -xf ccache.tar || { echo "Extract failed"; exit 1; }
+            rm -f ${PREFIX}* ccache.tar
+          else
+            echo "No split cache found; trying legacy single archive."
+            curl -L --fail --silent --show-error "${BASE}/ccache-aarch64-${{ inputs.DEVICE }}.tar" | tar -xf - || echo "Cache archive not found, skipping."
+          fi
 
       - name: Download aarch64-toolchain (${{ inputs.DEVICE }})
         uses: actions/download-artifact@v4
@@ -127,20 +147,21 @@ jobs:
         run: |
           export CCACHE_DIR=./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/.ccache
           ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -s -v
-          ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -M 2G
+          ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -M 6G
           ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -c
           ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -s -v
           ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/toolchain/bin/ccache -z
 
       - name: Tar ccache
         run: |
-          tar --remove-files -cf ccache-aarch64-${{ inputs.DEVICE }}.tar ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/.ccache  
+          tar --remove-files -cf - ./build.ROCKNIX-${{ inputs.DEVICE }}.aarch64/.ccache \
+            | split -b 1900m - ccache-aarch64-${{ inputs.DEVICE }}.tar.part-
 
       - name: Save ccache
         uses: ncipollo/release-action@v1
         with:
           tag: ccache
-          artifacts: ccache-aarch64-${{ inputs.DEVICE }}.tar
+          artifacts: "ccache-aarch64-${{ inputs.DEVICE }}.tar.part-*"
           allowUpdates: true
           makeLatest: true
           prerelease: true
