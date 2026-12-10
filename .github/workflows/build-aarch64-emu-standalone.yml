@@ -88,13 +88,14 @@ jobs:
               break
             fi
           done
-          if [ "$found_any" -eq 0 ]; then
-            echo "No cache found, skipping."
-            exit 0
+          if [ "$found_any" -eq 1 ]; then
+            cat ${PREFIX}* > ccache.tar
+            tar -xf ccache.tar || { echo "Extract failed"; exit 0; }
+            rm -f ${PREFIX}* ccache.tar
+          else
+            echo "No split cache found; trying legacy single archive."
+            curl -L --fail --silent --show-error "${BASE}/ccache-aarch64-${{ inputs.DEVICE }}-emu-standalone.tar" | tar -xf - || echo "Cache archive not found, skipping."
           fi
-          cat ${PREFIX}* > ccache.tar
-          tar -xf ccache.tar || { echo "Extract failed"; exit 0; }
-          rm -f ${PREFIX}* ccache.tar
 
       - name: Download aarch64 (${{ inputs.DEVICE }})
         uses: actions/download-artifact@v4
