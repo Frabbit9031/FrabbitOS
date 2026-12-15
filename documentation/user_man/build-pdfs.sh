@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build user-manual PDFs on the HOST (during ROCKNIX image build).
+# Build user-manual PDFs on the HOST (during FrabbitOS image build).
 #
 # Default: populate tools/manual-pdf/.cache with Pandoc/TinyTeX + fonts when tools/manual-pdf/ensure-toolchain.sh exists.
 # CI / apt builders: SKIP_MANUAL_VENDOR_TOOLCHAIN=1 uses system pandoc+xelatex+Noto (no vendored toolchain run).

@@ -3,7 +3,7 @@
 
 PKG_NAME="device-tree-overlays"
 PKG_LICENSE="GPL2"
-PKG_LONGDESC="device-tree-overlays: ROCKNIX linux device tree overlays"
+PKG_LONGDESC="device-tree-overlays: FrabbitOS linux device tree overlays"
 PKG_TOOLCHAIN="manual"
 PKG_IS_KERNEL_PKG="yes"
 

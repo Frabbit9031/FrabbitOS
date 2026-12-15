@@ -6,7 +6,7 @@ PKG_VERSION="1.0"
 PKG_LICENSE="GPL"
 PKG_SITE=""
 PKG_URL=""
-PKG_LONGDESC="Interactive RK3566-Specific DTB selection (FDT line) for ROCKNIX"
+PKG_LONGDESC="Interactive RK3566-Specific DTB selection (FDT line) for FrabbitOS"
 PKG_TOOLCHAIN="manual"
 PKG_DEPENDS_TARGET="toolchain Python3"
 

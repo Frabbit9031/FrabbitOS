@@ -1,5 +1,5 @@
 [Unit]
-Description=ROCKNIX user autostart script
+Description=FrabbitOS user autostart script
 Before=autostart.service
 After=systemd-tmpfiles-setup.service
 

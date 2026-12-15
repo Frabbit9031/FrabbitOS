@@ -1,5 +1,5 @@
 [Unit]
-Description=ROCKNIX user autostart script
+Description=FrabbitOS user autostart script
 Before=emustation.service weston.service
 After=network.target graphical.target userconfig.service
 

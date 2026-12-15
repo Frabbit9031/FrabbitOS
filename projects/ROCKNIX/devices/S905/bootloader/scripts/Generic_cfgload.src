@@ -1,4 +1,4 @@
-echo "Using device ${device}, number ${devnr}, partition ${partnr}, ROCKNIX on eMMC: ${ce_on_emmc}"
+echo "Using device ${device}, number ${devnr}, partition ${partnr}, FrabbitOS on eMMC: ${ce_on_emmc}"
 
 setenv remotewakeup "0xffffffff"
 setenv decode_type "0"

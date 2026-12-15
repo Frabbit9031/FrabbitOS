@@ -9,7 +9,7 @@ PKG_VERSION="787b6770409935137579715febf80cf7a529b748"
 PKG_SITE="https://github.com/DCurrent/openbor"
 PKG_URL="${PKG_SITE}.git"
 PKG_DEPENDS_TARGET="toolchain SDL2 libogg libvorbis libvpx libpng"
-PKG_LONGDESC="Latest OpenBOR engine with ROCKNIX controller mappings, installed alongside the existing OpenBOR."
+PKG_LONGDESC="Latest OpenBOR engine with FrabbitOS controller mappings, installed alongside the existing OpenBOR."
 PKG_TOOLCHAIN="cmake"
 GET_HANDLER_SUPPORT="git"
 

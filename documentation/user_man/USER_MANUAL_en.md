@@ -154,7 +154,7 @@ Optional flow (script `fs-resize`):
 
 Absent any sentinel ⇒ stock full‑grow **`/storage`**.
 
-Typical workflow: flash → mount FAT on PC → `touch resize_storage_32G` → eject → first boots expand & reboot → the host OS should show an **`exFAT`** volume labelled **`GAMES`** next to ROCKNIX storage partitions.
+Typical workflow: flash → mount FAT on PC → `touch resize_storage_32G` → eject → first boots expand & reboot → the host OS should show an **`exFAT`** volume labelled **`GAMES`** next to the FrabbitOS partitions.
 
 ---
 
@@ -279,6 +279,6 @@ For **offline** upgrades (no reliable GitHub access, or you prefer downloading o
 | **`J2ME_USER_MANUAL_*.md`** | J2ME hotkeys/bindings |
 | **`KRKR2_USER_MANUAL_*.md`** | Kirikiri2 / KrKr2 launch rules & bindings |
 | **`DRASTIC_USER_MANUAL_*.md`** | `layout.json` geometry guide |
-| **`/roms/ebook/*.pdf`** | Bundled **`/usr/share/misc/doc/rocknix-user-man`** PDF snapshots may be copied here on first-boot (`documentation/user_man/` Markdown remains canonical for developers) |
+| **`/roms/ebook/*.pdf`** | Bundled **`/usr/share/misc/doc/FrabbitOS-user-man`** PDF snapshots may be copied here on first-boot (`documentation/user_man/` Markdown remains canonical for developers) |
 
 Contribution welcome via Issues/PR against **FrabbitOS**.

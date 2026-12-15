@@ -6,7 +6,7 @@ PKG_VERSION="1.0"
 PKG_LICENSE="GPL"
 PKG_SITE=""
 PKG_URL=""
-PKG_LONGDESC="Interactive RK3326 DTB / extlinux.conf selection for ROCKNIX"
+PKG_LONGDESC="Interactive RK3326 DTB / extlinux.conf selection for FrabbitOS"
 PKG_TOOLCHAIN="manual"
 PKG_DEPENDS_TARGET="toolchain Python3"
 

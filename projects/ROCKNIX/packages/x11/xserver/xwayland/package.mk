@@ -27,8 +27,8 @@ PKG_MESON_OPTS_TARGET+=" -Dxvfb=false \
                        -Dinput_thread=true \
                        -Dxkb_dir=${XORG_PATH_XKB} \
                        -Dxkb_output_dir="/var/cache/xkb" \
-                       -Dvendor_name="ROCKNIX" \
-                       -Dvendor_name_short="ROCKNIX" \
+                       -Dvendor_name="FrabbitOS" \
+                       -Dvendor_name_short="FrabbitOS" \
                        -Dvendor_web="https://rocknix.org" \
                        -Dlisten_tcp=false \
                        -Dlisten_unix=true \

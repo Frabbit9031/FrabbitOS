@@ -6,7 +6,7 @@ PKG_VERSION="7f3272ff6bd002c718291465ae5e5d752ccb24b8"
 PKG_LICENSE="GPL"
 PKG_SITE="https://github.com/AveyondFly/rocknix-joypad"
 PKG_URL="${PKG_SITE}/archive/${PKG_VERSION}.tar.gz"
-PKG_LONGDESC="rocknix-joypad: ROCKNIX joypad driver"
+PKG_LONGDESC="rocknix-joypad: FrabbitOS joypad driver"
 PKG_TOOLCHAIN="manual"
 PKG_IS_KERNEL_PKG="yes"
 

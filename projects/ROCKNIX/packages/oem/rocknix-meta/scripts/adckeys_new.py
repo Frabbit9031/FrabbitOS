@@ -23,7 +23,7 @@ def find_joypad_device():
     for path in JOYPAD_DEVICES:
         if os.path.exists(path):
             return path
-    raise FileNotFoundError("ROCKNIX joypad event device not found")
+    raise FileNotFoundError("FrabbitOS joypad event device not found")
 
 
 def write_key(device, code, value):

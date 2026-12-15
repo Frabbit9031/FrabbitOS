@@ -85,7 +85,7 @@ mkimage_extlinux() {
     fi
 
     cat << EOF > "${IMG_TMP}/extlinux/extlinux.conf"
-LABEL ${DISTRO}
+LABEL ${DISTRO_HOSTNAME:-FrabbitOS}
   LINUX /${KERNEL_NAME}
   ${fdt_type} /$(get_fdt)
   APPEND ${boot_args} ${extra_cmdline}
@@ -162,7 +162,7 @@ mkimage_grub() {
 }
 
 mkimage_abl() {
-  echo "image: copying ROCKNIX ABL..."
+  echo "image: copying FrabbitOS ABL..."
   mcopy "${RELEASE_DIR}/3rdparty/bootloader/rocknix_abl" ::
 }
 

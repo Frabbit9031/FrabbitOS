@@ -205,7 +205,7 @@ Keep **multiple of 256×192**, ideally **maintain ~4:3** to dodge stretch.
 
 ### 1) Measure framebuffer
 
-Identify exact width×height ROCKNIX reports for your SKU (retroarch overlays + `weston-debug`/`modetest` clues).
+Identify exact width×height FrabbitOS reports for your SKU (retroarch overlays + `weston-debug`/`modetest` clues).
 
 ### 2) Decide integer scale factors
 

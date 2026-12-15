@@ -35,10 +35,10 @@ jobs:
           chmod +x documentation/user_man/build-pdfs.sh
           mkdir -p /tmp/manual-pdf-out
           documentation/user_man/build-pdfs.sh /tmp/manual-pdf-out
-          tar -czf rocknix-user-manuals-pdfs.tar.gz -C /tmp/manual-pdf-out .
+          tar -czf frabbitos-user-manuals-pdfs.tar.gz -C /tmp/manual-pdf-out .
 
       - uses: actions/upload-artifact@v4
         with:
-          name: rocknix-user-manuals-pdfs
-          path: rocknix-user-manuals-pdfs.tar.gz
+          name: frabbitos-user-manuals-pdfs
+          path: frabbitos-user-manuals-pdfs.tar.gz
           if-no-files-found: error

@@ -227,7 +227,7 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 1. 将镜像写入 SD 卡。  
 2. 在电脑上打开 FAT 分区根目录，**新建一个空文件**，文件名必须是 `resize_storage_32G`（按需改数字；Windows 用户：右键 → 新建 → 文本文档，保存时连同 `.txt` 后缀一起删掉）。  
 3. 安全弹出后插入设备，**首次开机**插电等待扩容与重启完成。  
-4. 之后可在宿主电脑上看到除原 ROCKNIX 分区外的 **exFAT GAMES** 分区，用于交换 ROM；设备内需依赖系统的自动挂载规则访问该分区（可与 `/storage/games-internal`、`games-external` 等政策配合，具体以镜像内 **automount**／前端路径说明为准）。
+4. 之后可在宿主电脑上看到除原 FrabbitOS 分区外的 **exFAT GAMES** 分区，用于交换 ROM；设备内需依赖系统的自动挂载规则访问该分区（可与 `/storage/games-internal`、`games-external` 等政策配合，具体以镜像内 **automount**／前端路径说明为准）。
 
 详细执行与日志可参考脚本：  
 [`projects/ROCKNIX/packages/sysutils/busybox/scripts/fs-resize`](projects/ROCKNIX/packages/sysutils/busybox/scripts/fs-resize)
@@ -397,6 +397,6 @@ RK3326 等平台上**山寨／克隆机型批次多**，即便名称与 §3 列�
 | [KRKR2_USER_MANUAL_en.md](KRKR2_USER_MANUAL_en.md) | Kirikiri2 / KrKr2 使用说明（英文） |
 | [DRASTIC_USER_MANUAL_cn.md](DRASTIC_USER_MANUAL_cn.md) | drastic_adv 布局 JSON 说明（中文） |
 | [DRASTIC_USER_MANUAL_en.md](DRASTIC_USER_MANUAL_en.md) | drastic_adv 布局 JSON 说明（英文） |
-| **`/roms/ebook/*.pdf`** | （若构建镜像时打包）`/usr/share/misc/doc/rocknix-user-man/` 下 PDF 可于首次开机复制到 **`/roms/ebook/`**便于 **EBOOK／kebook**；当前 Markdown 以 `*_cn.md`／`*_en.md` 成对维护（亦可通过独立手册仓库 Releases 分发 PDF）。 |
+| **`/roms/ebook/*.pdf`** | （若构建镜像时打包）`/usr/share/misc/doc/FrabbitOS-user-man/` 下 PDF 可于首次开机复制到 **`/roms/ebook/`**便于 **EBOOK／kebook**；当前 Markdown 以 `*_cn.md`／`*_en.md` 成对维护（亦可通过独立手册仓库 Releases 分发 PDF）。 |
 
 如对本文有增补建议（某一机型的实测 `resize_storage_XXG` 数值、GAMES 挂载路径、eMMC 刷写兼容性等），欢迎在 [**FrabbitOS**](https://github.com/Frabbit9031/FrabbitOS) 开出 [**Issue**](https://github.com/Frabbit9031/FrabbitOS/issues) 或直接提交 [**Pull Request**](https://github.com/Frabbit9031/FrabbitOS/pulls)。

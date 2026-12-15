@@ -193,7 +193,7 @@ ln -sf /roms/bios/jdk /storage/jdk
 
 # User manuals (PDF shipped in squashfs) -> persistent roms path for ebook reader
 frabbit_install_progress 25 "Installing user manuals..."
-DOC_PDF_SRC="/usr/share/misc/doc/rocknix-user-man"
+DOC_PDF_SRC="/usr/share/misc/doc/FrabbitOS-user-man"
 if [ -d "${DOC_PDF_SRC}" ] && compgen -G "${DOC_PDF_SRC}"/*.pdf >/dev/null 2>&1; then
   echo "Installing user manual PDFs to /roms/ebook." >>/var/log/boot.log
   mkdir -p /roms/ebook

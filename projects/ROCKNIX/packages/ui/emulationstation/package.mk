@@ -32,11 +32,23 @@ PKG_CMAKE_OPTS_TARGET+=" -DROCKNIX=1 \
 
 post_unpack() {
   # FrabbitOS branding: use sed instead of patch to tolerate upstream code drift
-  find ${PKG_BUILD}/es-app/src -type f \( -name "*.cpp" -o -name "*.h" \) 2>/dev/null | while read f; do
+  find ${PKG_BUILD}/es-app/src ${PKG_BUILD}/es-core/src -type f \( -name "*.cpp" -o -name "*.h" \) 2>/dev/null | while read f; do
     sed -i 's/"ROCKNIX"/"FrabbitOS"/g; s/"rocknix"/"frabbitos"/g' "$f" 2>/dev/null || true
+    # Branding that lives inside longer display strings (dialogs, warnings, version banner)
+    sed -i 's/IF YOU PAID FOR ROCKNIX/IF YOU PAID FOR FrabbitOS/g' "$f" 2>/dev/null || true
+    sed -i 's/ROCKNIX IS FREE SOFTWARE/FrabbitOS IS FREE SOFTWARE/g' "$f" 2>/dev/null || true
+    sed -i 's/ROCKNIX partition/FrabbitOS partition/g' "$f" 2>/dev/null || true
+    sed -i 's/ROCKNIX_BACKUP/FRABBITOS_BACKUP/g' "$f" 2>/dev/null || true
+    sed -i 's/AURKNIX-Emulationstation/FrabbitOS-Emulationstation/g' "$f" 2>/dev/null || true
     sed -i 's/ROCKNIX-Emulationstation/FrabbitOS-Emulationstation/g' "$f" 2>/dev/null || true
+    sed -i 's/"AURKNIX/"FrabbitOS/g; s/"AURKNIX /"FrabbitOS /g' "$f" 2>/dev/null || true
     sed -i 's/ENABLE ROCKNIX SCREENSHOT/ENABLE FrabbitOS SCREENSHOT/g' "$f" 2>/dev/null || true
     sed -i 's/BATOCERA SPLASH IMAGE/FrabbitOS SPLASH IMAGE/g' "$f" 2>/dev/null || true
+  done
+
+  # Locale catalogs carry the same brand strings (they are shipped as .po files)
+  find ${PKG_BUILD}/locale -type f -name "*.po" 2>/dev/null | while read f; do
+    sed -i 's/ROCKNIX/FrabbitOS/g; s/AURKNIX/FrabbitOS/g' "$f" 2>/dev/null || true
   done
 }
 
@@ -110,7 +122,7 @@ makeinstall_target() {
         <system>
                 <name>tools</name>
                 <fullname>Tools</fullname>
-                <manufacturer>ROCKNIX</manufacturer>
+                <manufacturer>FrabbitOS</manufacturer>
                 <release>2024</release>
                 <hardware>system</hardware>
                 <path>/storage/.config/modules</path>

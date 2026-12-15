@@ -6,7 +6,7 @@ PKG_VERSION="91c0ba8e575cfd80fecc0f5174c73da74d8a9a08"
 PKG_ARCH="aarch64"
 PKG_SITE="https://github.com/ROCKNIX/abl"
 PKG_URL="https://github.com/ROCKNIX/abl/archive/${PKG_VERSION}.tar.gz"
-PKG_LONGDESC="ROCKNIX ABL."
+PKG_LONGDESC="FrabbitOS ABL."
 PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {

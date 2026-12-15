@@ -29,6 +29,8 @@ function do_mkimage() {
     PROJECT="${PROJECT}" \
     DEVICE="${DEVICE}" \
     DISTRO="${DISTRO}" \
+    DISTRONAME="${DISTRONAME}" \
+    DISTRO_HOSTNAME="${DISTRO_HOSTNAME}" \
     DISTRO_HOME_URL="${DISTRO_HOME_URL}" \
     TARGET_IMG="${TARGET_IMG}" \
     BUILD_NAME="${IMAGE_NAME}" \

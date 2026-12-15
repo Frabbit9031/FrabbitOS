@@ -1,5 +1,5 @@
 #!/bin/bash
-# EKA2L1 SDL2 frontend launcher for ROCKNIX
+# EKA2L1 SDL2 frontend launcher for FrabbitOS
 
 EKA2L1_DIR="/storage/.config/eka2l1/"
 cd "$EKA2L1_DIR"

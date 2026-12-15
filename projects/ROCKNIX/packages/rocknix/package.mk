@@ -7,7 +7,7 @@ PKG_LICENSE="GPLv2"
 PKG_SITE=""
 PKG_URL=""
 PKG_DEPENDS_TARGET="toolchain autostart"
-PKG_LONGDESC="ROCKNIX Meta Package"
+PKG_LONGDESC="FrabbitOS Meta Package"
 PKG_TOOLCHAIN="make"
 
 make_target() {
