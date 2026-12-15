@@ -52,7 +52,7 @@ jobs:
         if: env.WILL_BUILD == 'yes'
         working-directory: projects/ROCKNIX/devices/RK3326/packages/rk3326-dtb-select
         run: |
-          pyinstaller --onefile --noconfirm --name DtbselectWin64 --console dtb_selector.py
+          pyinstaller --onefile --windowed --noconfirm --paths . --name DtbselectWin64 dtb_selector_gui.py
           Copy-Item -Recurse -Force config dist\config
 
       - name: Pack zip

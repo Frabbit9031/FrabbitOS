@@ -1,122 +1,100 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-RK3326 掌机 DTB 选择器
-========================
-功能：
-  - 交互式菜单选择设备厂商和型号
-  - 自动生成 extlinux.conf 配置文件
-  - 部署设备所需的 overlays（如有）
-  - 支持中英文界面切换
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2024-present ROCKNIX (https://github.com/ROCKNIX)
+"""FrabbitOS RK3326 设备树（DTB）选择器。
 
-支持设备：
-  R36S系列、安伯尼克、Frabbit、PowKiddy、Odroid 等 RK3326 掌机
-
-用法：
-  python dtb_selector.py
+按厂商分类选择机型，生成启动分区的 extlinux.conf，并按需部署 overlays。
 
 环境变量：
-  RK3326_DTB_SELECT_CONFIG  - 自定义 config 目录路径
-  RK3326_DTB_SELECT_NO_REMOUNT - 跳过 /flash 分区重挂载
-  ROCKNIX_BOOT - 启动分区挂载点（默认 /flash）
-
-新增设备：
-    1. ALL_DEVICES 中添加
-    2. DEVICE_TRANSLATIONS 中添加
-    3. 如果有新厂家则需要CATEGORIES
+  RK3326_DTB_SELECT_CONFIG     - 自定义 config 目录（模板与 overlays）
+  RK3326_DTB_SELECT_NO_REMOUNT - 跳过 /flash 重挂载
+  ROCKNIX_BOOT                 - 启动分区挂载点（默认 /flash，不存在时用脚本目录）
 """
 
-import os, sys, re, shutil, subprocess, tempfile
-from typing import Optional, List, Dict
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
 from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
 
-# Windows 终端 ANSI
-if os.name == "nt":
-    try:
-        os.system("")
-    except Exception:
-        pass
-
-try:
-    from wcwidth import wcswidth as _wlen
-except Exception:
-    _wlen = lambda s: len(s)
-
-ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
-
-# ==== 多语言支持 ====
-LANG = "zh"  # 默认中文，启动时可选
+LANG = "zh"
 
 TRANSLATIONS = {
     "zh": {
-        "title_lang_select": "请选择语言 / Please select language",
-        "lang_zh": "中文",
-        "lang_en": "English",
-        "title_select_vendor": "请选择厂商 / 机型分类",
-        "devices_count": "{} 台设备",
-        "exit": "退出程序",
+        "title": "FrabbitOS DTB 选择器",
+        "subtitle": "RK3326 · {n} 个分类 · {m} 个机型",
+        "select_vendor": "请选择厂商分类",
         "back": "返回上一级",
-        "input_number": "输入编号：",
-        "invalid_number": "无效编号，请重试。",
-        "applying_config": "正在应用配置",
+        "hint_main": "↑↓ 移动   Enter 进入   数字直选   L 中/英   Q 退出",
+        "hint_list": "↑↓ 移动   Enter 确认   Esc 返回   L 中/英   Q 退出",
+        "current": "当前",
+        "no_current": "当前：未检测到配置",
+        "devices": "{n} 台",
+        "confirm_title": "确认切换机型",
+        "confirm_hint": "Enter 确认   Esc 取消",
         "model": "机型",
         "serial": "SERIAL",
         "vt": "VT",
         "debug": "DEBUG",
         "overlay": "OVERLAY",
         "no_change": "（不改）",
-        "generated_extlinux": "已生成 extlinux.conf",
-        "deployed_overlays": "已部署 overlays",
-        "deleted_overlays": "已删除 overlays（当前机型无需 overlays）",
-        "config_complete": "配置完成！",
-        "config_failed": "配置失败，请检查 config 文件夹",
-        "press_any_key": "按任意键返回厂商列表...",
-        "press_any_key_exit": "按任意键退出...",
-        "thank_you": "感谢使用，再见！",
-        "error_missing_config": "错误：缺少 config 目录",
-        "error_missing_template": "错误：缺少模板",
-        "error_missing_overlays": "错误：缺少 overlays 源目录",
+        "applying": "正在写入配置…",
+        "done": "配置完成，重启后生效",
+        "failed": "配置失败",
+        "gen_conf": "已生成 extlinux.conf",
+        "deploy_overlay": "已部署 overlays",
+        "drop_overlay": "已删除 overlays（该机型无需）",
+        "err_config": "缺少 config 目录",
+        "err_template": "缺少 extlinux.conf 模板",
+        "err_overlay": "缺少 overlays 源目录",
+        "press_key": "按任意键返回",
+        "lang_name": "中文",
+        "input_number": "输入编号：",
     },
     "en": {
-        "title_lang_select": "Please select language / 请选择语言",
-        "lang_zh": "中文",
-        "lang_en": "English",
-        "title_select_vendor": "Select Manufacturer / Device Category",
-        "devices_count": "{} devices",
-        "exit": "Exit",
+        "title": "FrabbitOS DTB Selector",
+        "subtitle": "RK3326 · {n} categories · {m} devices",
+        "select_vendor": "Select manufacturer",
         "back": "Back",
-        "input_number": "Enter number: ",
-        "invalid_number": "Invalid number, please try again.",
-        "applying_config": "Applying Configuration",
+        "hint_main": "Up/Down move   Enter open   digits select   L lang   Q quit",
+        "hint_list": "Up/Down move   Enter apply   Esc back   L lang   Q quit",
+        "current": "Current",
+        "no_current": "Current: no configuration found",
+        "devices": "{n} devices",
+        "confirm_title": "Confirm model change",
+        "confirm_hint": "Enter confirm   Esc cancel",
         "model": "Model",
         "serial": "SERIAL",
         "vt": "VT",
         "debug": "DEBUG",
         "overlay": "OVERLAY",
         "no_change": "(no change)",
-        "generated_extlinux": "Generated extlinux.conf",
-        "deployed_overlays": "Deployed overlays",
-        "deleted_overlays": "Deleted overlays (not required for this device)",
-        "config_complete": "Configuration complete!",
-        "config_failed": "Configuration failed, please check config folder",
-        "press_any_key": "Press any key to return to vendor list...",
-        "press_any_key_exit": "Press any key to exit...",
-        "thank_you": "Thank you, goodbye!",
-        "error_missing_config": "Error: Missing config directory",
-        "error_missing_template": "Error: Missing template",
-        "error_missing_overlays": "Error: Missing overlays source directory",
+        "applying": "Writing configuration...",
+        "done": "Done, reboot to apply",
+        "failed": "Configuration failed",
+        "gen_conf": "extlinux.conf written",
+        "deploy_overlay": "Overlays deployed",
+        "drop_overlay": "Overlays removed (not required)",
+        "err_config": "Missing config directory",
+        "err_template": "Missing extlinux.conf template",
+        "err_overlay": "Missing overlays source",
+        "press_key": "Press any key to return",
+        "lang_name": "English",
+        "input_number": "Enter number: ",
     },
 }
 
-def t(key: str, *args) -> str:
-    """获取翻译文本，支持格式化参数"""
-    text = TRANSLATIONS[LANG].get(key, key)
-    if args:
-        return text.format(*args)
-    return text
 
-# ==== 路径 ====
-if getattr(sys, 'frozen', False):
+def t(key: str, *args, **kwargs) -> str:
+    text = TRANSLATIONS[LANG].get(key, key)
+    return text.format(*args, **kwargs) if (args or kwargs) else text
+
+
+if getattr(sys, "frozen", False):
     ROOT_DIR = os.path.dirname(sys.executable)
 else:
     ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -125,10 +103,10 @@ CONFIG_DIR = os.environ.get("RK3326_DTB_SELECT_CONFIG", os.path.join(ROOT_DIR, "
 
 
 def _boot_write_root() -> str:
-    """ROCKNIX: 启动 FAT 挂载在 /flash；无则回退到脚本目录（本地测试）。"""
-    b = os.environ.get("ROCKNIX_BOOT", "/flash")
-    if os.path.isdir(b):
-        return b
+    """启动 FAT 挂载在 /flash；没有则回退脚本目录（本地 / Windows 使用）。"""
+    base = os.environ.get("ROCKNIX_BOOT", "/flash")
+    if os.path.isdir(base):
+        return base
     return ROOT_DIR
 
 
@@ -140,35 +118,282 @@ def _remount_flash(rw: bool) -> None:
     mount = "/usr/bin/mount"
     if not os.path.isfile(mount):
         return
-    mode = "rw" if rw else "ro"
     subprocess.run(
-        [mount, "-o", f"remount,{mode}", "/flash"],
+        [mount, "-o", f"remount,{'rw' if rw else 'ro'}", "/flash"],
         check=False,
         capture_output=True,
     )
 
-# ==== 工具 ====
-def clear_screen():
-    os.system("cls" if os.name == "nt" else "clear")
 
-def wait_anykey(msg=None):
-    if msg is None:
-        msg = t("press_any_key_exit")
-    print(msg, end="", flush=True)
-    if os.name == "nt":
-        try:
-            import msvcrt
-            _ = msvcrt.getwch()
-            print("")
-            return
-        except Exception:
-            pass
+# ---------------------------------------------------------------- 控制台
+
+def _setup_console() -> None:
+    if os.name != "nt":
+        return
     try:
-        input()
-    except EOFError:
+        import ctypes
+
+        ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+        ctypes.windll.kernel32.SetConsoleCP(65001)
+    except Exception:
+        pass
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    try:
+        os.system("")
+    except Exception:
         pass
 
-# ==== 数据结构 ====
+
+def _supports_unicode() -> bool:
+    enc = getattr(sys.stdout, "encoding", None) or "ascii"
+    try:
+        "█─╔✔".encode(enc)
+        return True
+    except Exception:
+        return False
+
+
+UNICODE_UI = True
+COLOR_UI = True
+
+
+def clear_screen() -> None:
+    if os.name == "nt" and COLOR_UI:
+        os.system("cls")
+    else:
+        sys.stdout.write("\033[2J\033[H")
+    sys.stdout.flush()
+
+
+def _char_width(ch: str) -> int:
+    if unicodedata.combining(ch):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def disp_width(s: str) -> int:
+    return sum(_char_width(c) for c in s)
+
+
+def pad(s: str, width: int) -> str:
+    return s + " " * max(width - disp_width(s), 0)
+
+
+def center(s: str, width: int) -> str:
+    gap = width - disp_width(s)
+    if gap <= 0:
+        return s
+    left = gap // 2
+    return " " * left + s + " " * (gap - left)
+
+
+def term_width() -> int:
+    try:
+        return max(min(shutil.get_terminal_size((80, 24)).columns, 78), 40)
+    except Exception:
+        return 76
+
+
+def sty(text: str, code: str = "") -> str:
+    if not COLOR_UI or not code:
+        return text
+    return f"\033[{code}m{text}\033[0m"
+
+
+def rule(width: int) -> str:
+    return ("─" if UNICODE_UI else "-") * width
+
+
+def box_top(width: int) -> str:
+    return ("╔" + "═" * (width - 2) + "╗") if UNICODE_UI else ("+" + "=" * (width - 2) + "+")
+
+
+def box_bottom(width: int) -> str:
+    return ("╚" + "═" * (width - 2) + "╝") if UNICODE_UI else ("+" + "-" * (width - 2) + "+")
+
+
+def box_line(text: str, width: int) -> str:
+    v = "║" if UNICODE_UI else "|"
+    return v + pad(center(text, width - 2), width - 2) + v
+
+
+def header_lines(width: int) -> List[str]:
+    total_models = sum(len(v) for v in CATEGORIES.values())
+    return [
+        box_top(width),
+        box_line(t("title"), width),
+        box_line(t("subtitle", n=len(CATEGORIES), m=total_models), width),
+        box_bottom(width),
+    ]
+
+
+def is_tty() -> bool:
+    try:
+        return sys.stdin.isatty()
+    except Exception:
+        return False
+
+
+def read_key() -> Optional[str]:
+    if not is_tty():
+        return None
+    if os.name == "nt":
+        import msvcrt
+
+        ch = msvcrt.getwch()
+        if ch in ("\x00", "\xe0"):
+            return {"H": "up", "P": "down"}.get(msvcrt.getwch(), "other")
+        if ch == "\r":
+            return "enter"
+        if ch == "\x1b":
+            return "esc"
+        if ch == "\x08":
+            return "backspace"
+        return ch
+    import termios
+    import tty
+
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        ch = sys.stdin.read(1)
+        if ch == "\x1b":
+            seq = sys.stdin.read(2)
+            return {"[A": "up", "[B": "down", "[C": "right", "[D": "left"}.get(seq, "esc")
+        if ch in ("\r", "\n"):
+            return "enter"
+        if ch in ("\x03", "\x04"):
+            return "quit"
+        if ch in ("\x7f", "\x08"):
+            return "backspace"
+        return ch
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def current_dtb_name() -> Optional[str]:
+    """读取 extlinux.conf 当前 FDT 的文件名，用于标记当前机型。"""
+    path = os.path.join(_boot_write_root(), "extlinux", "extlinux.conf")
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if re.match(r"^\s*#", line):
+                    continue
+                m = re.match(r"^\s*FDT\s+(\S+)", line)
+                if m:
+                    return os.path.basename(m.group(1))
+    except Exception:
+        return None
+    return None
+
+
+def find_current() -> Optional[Tuple[str, str]]:
+    cur = current_dtb_name()
+    if not cur:
+        return None
+    for cat, items in CATEGORIES.items():
+        for name, entry in items.items():
+            if os.path.basename(entry.dtb) == cur:
+                return cat, name
+    return None
+
+
+def status_line() -> str:
+    hit = find_current()
+    if hit:
+        return t("current") + "：" + sty(get_device_name(hit[1]), "1;32")
+    cur = current_dtb_name()
+    if cur:
+        return t("current") + "：" + sty(cur, "1;33")
+    return sty(t("no_current"), "33")
+
+
+def render_menu(cat_cursor: int, dev_cursor: int, level: int, cat: str, typed: str) -> None:
+    width = term_width()
+    clear_screen()
+    out = header_lines(width)
+    out.append("")
+    out.append("  " + status_line())
+    out.append("  " + rule(width - 4))
+    if level == 0:
+        cats = list(CATEGORIES.keys())
+        for i, c in enumerate(cats):
+            row = f" {i + 1:>2}. {pad(get_category_name(c), 14)}{t('devices', n=len(CATEGORIES[c]))}"
+            out.append(sty(pad(row, width - 4), "7") if i == cat_cursor else row)
+        out.append("  " + rule(width - 4))
+        out.append("  " + sty(t("hint_main"), "36"))
+    else:
+        items = list(CATEGORIES[cat].keys())
+        out.append("  " + sty("‹ " + get_category_name(cat), "1;36"))
+        out.append("")
+        for i, name in enumerate(items):
+            hit = find_current()
+            mark = "●" if hit and hit[1] == name else " "
+            row = f"  {mark}{i + 1:>3}. {get_device_name(name)}"
+            if typed and typed == str(i + 1):
+                out.append(sty(pad(row, width - 4), "1;36"))
+            elif i == dev_cursor:
+                out.append(sty(pad(row, width - 4), "7"))
+            else:
+                out.append(row)
+        out.append("  " + rule(width - 4))
+        out.append("  " + sty(t("hint_list"), "36"))
+    if typed:
+        out.append("  已输入：" + sty(typed, "1;33"))
+    sys.stdout.write("\n".join(out) + "\n")
+    sys.stdout.flush()
+
+
+def render_result(ok: bool, lines: List[str]) -> None:
+    width = term_width()
+    clear_screen()
+    out = header_lines(width)
+    out.append("")
+    out.append("  " + (sty("✔ " + t("done"), "1;32") if ok else sty("✘ " + t("failed"), "1;31")))
+    out.extend("  " + ln for ln in lines)
+    out.append("")
+    out.append("  " + sty(t("press_key"), "36"))
+    sys.stdout.write("\n".join(out) + "\n")
+    sys.stdout.flush()
+
+
+def ask_confirm(name: str, entry) -> bool:
+    width = term_width()
+    s, v, d = _parse_tty_spec(entry.tty)
+    sys.stdout.write("\n  " + rule(width - 4) + "\n")
+    sys.stdout.write("  " + sty(t("confirm_title"), "1;36") + "\n")
+    sys.stdout.write(f"  {t('model')}：{get_device_name(name)}\n")
+    sys.stdout.write(f"  DTB     = {entry.dtb}\n")
+    sys.stdout.write(f"  {t('serial')}  = {s or t('no_change')}\n")
+    sys.stdout.write(f"  {t('vt')}      = {v or t('no_change')}\n")
+    sys.stdout.write(f"  {t('debug')}   = {d or t('no_change')}\n")
+    if entry.overlay:
+        sys.stdout.write(f"  {t('overlay')} = {entry.overlay}\n")
+    sys.stdout.write("  " + sty(t("confirm_hint"), "32") + "\n\n")
+    sys.stdout.flush()
+    while True:
+        k = read_key()
+        if k is None:
+            ans = input("  (Y/n) ").strip().lower()
+            return ans in ("", "y", "yes")
+        if k == "enter":
+            return True
+        if k in ("esc", "quit", "q", "n"):
+            return False
+
+
+def wait_anykey() -> None:
+    if read_key() is None:
+        try:
+            input()
+        except EOFError:
+            pass
+
+
 @dataclass
 class DtbEntry:
     dtb: str
@@ -195,7 +420,7 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
 
     # UDT
     "UDT R36 Ultra": DtbEntry("rk3326-gameconsole-r36ultra.dtb", 101),
-    "UDT R36 Ultra v2": DtbEntry("rk3326-gameconsole-r36ultra-v2.dtb", 101),
+    "UDT R36 Ultra V2": DtbEntry("rk3326-gameconsole-r36ultra-v2.dtb", 101),
     "UDT R36 Ultra X": DtbEntry("rk3326-gameconsole-r36ultrax.dtb", 101),
 
     # K36系列
@@ -240,24 +465,24 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
     "Game Console R45H": DtbEntry("rk3326-gameconsole-r45h.dtb", 202,),
     "Game Console R46H": DtbEntry("rk3326-gameconsole-r46h.dtb", 202,),
 
-    # Frabbit
-    "Frabbit MyMini": DtbEntry("rk3326-xifan-mymini.dtb", 101),
-    "Frabbit Mini40": DtbEntry("rk3326-xifan-mini40.dtb", 101),
-    "Frabbit XF35H": DtbEntry("rk3326-xifan-xf35h.dtb", 101),
-    "Frabbit R36Max": DtbEntry("rk3326-xifan-r36max.dtb", 101),
-    "Frabbit R36Pro": DtbEntry("rk3326-xifan-r36pro.dtb", 101),
-    "Frabbit XF40H": DtbEntry("rk3326-xifan-xf40h.dtb", 100),
-    "Frabbit XF40V": DtbEntry("rk3326-xifan-xf40v.dtb", 101),
-    "Frabbit XF28": DtbEntry("rk3326-xifan-xf28.dtb", 101),
-    "Frabbit DC35V": DtbEntry("rk3326-xifan-dc35v.dtb", 101),
-    "Frabbit DC40V": DtbEntry("rk3326-xifan-dc40v.dtb", 101),
-    "Frabbit DC45V": DtbEntry("rk3326-xifan-dc45v.dtb", 202),
-    "Frabbit R36Max2": DtbEntry("rk3326-xifan-r36max2.dtb", 202),
-    "Frabbit RF35H": DtbEntry("rk3326-xifan-rf35h.dtb", 101),
-    "Frabbit RF40H": DtbEntry("rk3326-xifan-rf40h.dtb", 101),
-    "Frabbit RF45V": DtbEntry("rk3326-xifan-rf45v.dtb", 202),
-    "Frabbit XF45V": DtbEntry("rk3326-xifan-xf45v.dtb", 202),
-    "Frabbit RF45H": DtbEntry("rk3326-xifan-rf45h.dtb", 101),
+    # 稀范科技
+    "稀范科技 MyMini": DtbEntry("rk3326-xifan-mymini.dtb", 101),
+    "稀范科技 Mini40": DtbEntry("rk3326-xifan-mini40.dtb", 101),
+    "稀范科技 XF35H": DtbEntry("rk3326-xifan-xf35h.dtb", 101),
+    "稀范科技 R36Max": DtbEntry("rk3326-xifan-r36max.dtb", 101),
+    "稀范科技 R36Pro": DtbEntry("rk3326-xifan-r36pro.dtb", 101),
+    "稀范科技 XF40H": DtbEntry("rk3326-xifan-xf40h.dtb", 100),
+    "稀范科技 XF40V": DtbEntry("rk3326-xifan-xf40v.dtb", 101),
+    "稀范科技 XF28": DtbEntry("rk3326-xifan-xf28.dtb", 101),
+    "稀范科技 DC35V": DtbEntry("rk3326-xifan-dc35v.dtb", 101),
+    "稀范科技 DC40V": DtbEntry("rk3326-xifan-dc40v.dtb", 101),
+    "稀范科技 DC45V": DtbEntry("rk3326-xifan-dc45v.dtb", 202),
+    "稀范科技 R36Max2": DtbEntry("rk3326-xifan-r36max2.dtb", 202),
+    "稀范科技 RF35H": DtbEntry("rk3326-xifan-rf35h.dtb", 101),
+    "稀范科技 RF40H": DtbEntry("rk3326-xifan-rf40h.dtb", 101),
+    "稀范科技 RF45V": DtbEntry("rk3326-xifan-rf45v.dtb", 202),
+    "稀范科技 XF45V": DtbEntry("rk3326-xifan-xf45v.dtb", 202),
+    "稀范科技 RF45H": DtbEntry("rk3326-xifan-rf45h.dtb", 101),
 
     # 安伯尼克
     "安伯尼克 RG351M": DtbEntry("rk3326-anbernic-rg351m.dtb", 101),
@@ -300,7 +525,7 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
 
 # ==== 分组 ====
 CATEGORIES: Dict[str, Dict[str, DtbEntry]] = {
-    "Frabbit": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("Frabbit ")},
+    "稀范科技": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("稀范科技 ")},
     "安伯尼克": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("安伯尼克 ")},
     "亿米创": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("YMC ")},
     "迪优米": {k: ALL_DEVICES[k] for k in ALL_DEVICES if k.startswith("Diium ")},
@@ -328,7 +553,7 @@ CATEGORIES: Dict[str, Dict[str, DtbEntry]] = {
 
 # ==== 厂商名称英文翻译 ====
 CATEGORY_TRANSLATIONS = {
-    "Frabbit": "Xifan Tech",
+    "稀范科技": "Xifan Tech",
     "安伯尼克": "Anbernic",
     "亿米创": "YMC",
     "迪优米": "Diium",
@@ -407,24 +632,24 @@ DEVICE_TRANSLATIONS = {
     "Game Console R45H": "Game Console R45H",
     "Game Console R46H": "Game Console R46H",
 
-    # Frabbit
-    "Frabbit MyMini": "Xifan MyMini",
-    "Frabbit Mini40": "Xifan Mini40",
-    "Frabbit XF35H": "Xifan XF35H",
-    "Frabbit R36Max": "Xifan R36Max",
-    "Frabbit R36Pro": "Xifan R36Pro",
-    "Frabbit XF40H": "Xifan XF40H",
-    "Frabbit XF40V": "Xifan XF40V",
-    "Frabbit XF28": "Xifan XF28",
-    "Frabbit DC35V": "Xifan DC35V",
-    "Frabbit DC40V": "Xifan DC40V",
-    "Frabbit DC45V": "Xifan DC45V",
-    "Frabbit R36Max2": "Xifan R36Max2",
-    "Frabbit RF35H": "Xifan RF35H",
-    "Frabbit RF40H": "Xifan RF40H",
-    "Frabbit RF45V": "Xifan RF45V",
-    "Frabbit XF45V": "Xifan XF45V",
-    "Frabbit RF45H": "Xifan RF45H",
+    # 稀范科技
+    "稀范科技 MyMini": "Xifan MyMini",
+    "稀范科技 Mini40": "Xifan Mini40",
+    "稀范科技 XF35H": "Xifan XF35H",
+    "稀范科技 R36Max": "Xifan R36Max",
+    "稀范科技 R36Pro": "Xifan R36Pro",
+    "稀范科技 XF40H": "Xifan XF40H",
+    "稀范科技 XF40V": "Xifan XF40V",
+    "稀范科技 XF28": "Xifan XF28",
+    "稀范科技 DC35V": "Xifan DC35V",
+    "稀范科技 DC40V": "Xifan DC40V",
+    "稀范科技 DC45V": "Xifan DC45V",
+    "稀范科技 R36Max2": "Xifan R36Max2",
+    "稀范科技 RF35H": "Xifan RF35H",
+    "稀范科技 RF40H": "Xifan RF40H",
+    "稀范科技 RF45V": "Xifan RF45V",
+    "稀范科技 XF45V": "Xifan XF45V",
+    "稀范科技 RF45H": "Xifan RF45H",
 
     # 安伯尼克
     "安伯尼克 RG351M": "Anbernic RG351M",
@@ -438,6 +663,7 @@ DEVICE_TRANSLATIONS = {
 
     # 迪优米
     "Diium D-R28S": "Diium D-R28S",
+    "Diium D007(Plus)": "Diium D007 (Plus)",
 
     # Magicx
     "Magicx Xu10": "Magicx Xu10",
@@ -449,6 +675,8 @@ DEVICE_TRANSLATIONS = {
     "PowKiddy RGB10S": "PowKiddy RGB10S",
     "PowKiddy RGB2OS": "PowKiddy RGB2OS",
     "PowKiddy RGB10Max1": "PowKiddy RGB10Max1",
+    "PowKiddy RGBV10": "PowKiddy RGBV10",
+    "PowKiddy RGB10Max2": "PowKiddy RGB10Max2",
 
     # GAMEMT
     "GAMEMT E6": "GAMEMT E6",
@@ -460,6 +688,10 @@ DEVICE_TRANSLATIONS = {
 
     # Batlexp
     "Batlexp G350": "Batlexp G350",
+    "BatleXP G350": "BatleXP G350",
+
+    # 其他
+    "RG36": "RG36",
 }
 
 def get_device_name(zh_name: str) -> str:
@@ -473,65 +705,6 @@ def get_category_name(zh_name: str) -> str:
     if LANG == "en":
         return CATEGORY_TRANSLATIONS.get(zh_name, zh_name)
     return zh_name
-
-# ==== 可见宽度 & UI ====
-def visible_width(s: str) -> int:
-    return _wlen(ANSI_RE.sub('', s))
-
-def pad_disp(s: str, width: int) -> str:
-    pad = max(width - visible_width(s), 0)
-    return s + ' ' * pad
-
-def center_disp(s: str, width: int) -> str:
-    w = visible_width(s)
-    if w >= width:
-        return s
-    left = (width - w) // 2
-    right = width - w - left
-    return ' ' * left + s + ' ' * right
-
-def color(s, bg=False, bright=True, enable=True):
-    if not enable:
-        return s
-    c = '44' if bg else '97'
-    if bright and not bg:
-        c = '97'
-    if bg and bright:
-        c = '44'
-    return f'\033[{c}m{s}\033[0m'
-
-def term_width():
-    try:
-        return shutil.get_terminal_size((80, 20)).columns
-    except Exception:
-        return 80
-
-def print_header(title: str, *, no_color=False, ascii_border=False):
-    tw = term_width()
-    border_char = '#' if ascii_border else '█'
-    bar = border_char * tw
-    print(color(pad_disp(bar, tw), bg=True, enable=not no_color))
-    print(color(center_disp(title, tw), bg=True, enable=not no_color))
-    print(color(pad_disp(bar, tw), bg=True, enable=not no_color))
-
-def render_single_column_menu(items: List[str], *, prompt=None, no_color=False, ascii_border=False):
-    if prompt is None:
-        prompt = t("input_number")
-    for i, name in enumerate(items, 1):
-        print(f"{i:>2}. {name}")
-    tw = term_width()
-    sep_char = '-' if ascii_border else '─'
-    print(sep_char * tw)
-    print(prompt)
-
-def choose_index(count: int) -> int:
-    while True:
-        s = input(t("input_number")).strip()
-        if s.isdigit():
-            n = int(s)
-            if 1 <= n <= count:
-                return n - 1
-        print(t("invalid_number"))
 
 # ==== TTY 解析 ====
 def _to_tty_name(v):
@@ -643,143 +816,178 @@ def atomic_replace_dir(src_dir: str, dst_dir: str):
         shutil.rmtree(bak, ignore_errors=True)
 
 # ==== 生成 extlinux.conf / overlays ====
-def build_extlinux_conf(dtb_file: str, tty_value, overlay_dir: Optional[str], *, no_color=False):
+def build_extlinux_conf(dtb_file: str, tty_value, overlay_dir: Optional[str]) -> Tuple[bool, List[str]]:
+    """写入 extlinux.conf 并按需部署 overlays，返回 (是否成功, 结果说明)。"""
     if not os.path.isdir(CONFIG_DIR):
-        print(t("error_missing_config"), "→", CONFIG_DIR)
-        return False
+        return False, [f"{t('err_config')} → {CONFIG_DIR}"]
 
     tpath = os.path.join(CONFIG_DIR, "extlinux.conf")
     if not os.path.isfile(tpath):
-        print(t("error_missing_template"), "→", tpath)
-        return False
+        return False, [f"{t('err_template')} → {tpath}"]
 
     base = _boot_write_root()
     remount = base == "/flash" and not os.environ.get("RK3326_DTB_SELECT_NO_REMOUNT")
     if remount:
         _remount_flash(True)
 
+    notes: List[str] = []
     ok = True
     try:
-        with open(tpath, 'r', encoding='utf-8') as f:
+        with open(tpath, "r", encoding="utf-8") as f:
             content = f.read()
-
         content = content.replace("my.dtb", dtb_file)
         content = _apply_tty_in_append(content, tty_value)
-
         out_path = os.path.join(base, "extlinux", "extlinux.conf")
         atomic_write_text(out_path, content)
-        print(color(t("generated_extlinux"), bg=True, enable=not no_color), f"（DTB={dtb_file}）\n  → {out_path}")
+        notes.append(f"{t('gen_conf')}（DTB={dtb_file}）→ {out_path}")
 
         overlays_path = os.path.join(base, "overlays")
-
         if overlay_dir:
             src = os.path.join(CONFIG_DIR, overlay_dir)
             if not os.path.isdir(src):
-                print(t("error_missing_overlays"), "→", src)
+                notes.append(f"{t('err_overlay')} → {src}")
                 ok = False
             else:
                 tmp = os.path.join(tempfile.gettempdir(), "rk3326-dtb-select-overlays.tmp")
                 if os.path.exists(tmp):
                     shutil.rmtree(tmp, ignore_errors=True)
-
                 shutil.copytree(src, tmp)
                 atomic_replace_dir(tmp, overlays_path)
-                print(t("deployed_overlays"), "→", overlay_dir)
-        else:
-            if os.path.exists(overlays_path):
-                shutil.rmtree(overlays_path, ignore_errors=True)
-                print(t("deleted_overlays"), "\n  →", overlays_path)
+                notes.append(f"{t('deploy_overlay')} → {overlay_dir}")
+        elif os.path.exists(overlays_path):
+            shutil.rmtree(overlays_path, ignore_errors=True)
+            notes.append(f"{t('drop_overlay')} → {overlays_path}")
+    except Exception as exc:
+        ok = False
+        notes.append(str(exc))
     finally:
         if remount:
-            sbin_sync = "/usr/bin/sync"
-            if os.path.isfile(sbin_sync):
-                subprocess.run([sbin_sync], check=False, capture_output=True)
+            if os.path.isfile("/usr/bin/sync"):
+                subprocess.run(["/usr/bin/sync"], check=False, capture_output=True)
             _remount_flash(False)
 
-    return ok
+    return ok, notes
 
-# ==== 主逻辑 ====
-def main():
-    global LANG
+
+def apply_entry(name: str) -> None:
+    entry = CATEGORIES[selected_category][name]
     clear_screen()
+    print("\n  " + sty(t("applying"), "36"))
+    ok, notes = build_extlinux_conf(entry.dtb, entry.tty, entry.overlay)
+    render_result(ok, notes)
+    wait_anykey()
 
-    # 语言选择菜单
-    print_header(t("title_lang_select"), no_color=False)
-    print(f"1. {t('lang_zh')}")
-    print(f"2. {t('lang_en')}")
-    print("────────────────────────────────────────────")
-    lang_choice = input(t("input_number")).strip()
 
-    if lang_choice == "2":
-        LANG = "en"
+def run_batch() -> int:
+    """无交互终端时的兜底：先选分类，再选机型。"""
+    cats = list(CATEGORIES.keys())
+    width = term_width()
+    clear_screen()
+    out = header_lines(width)
+    out.append("")
+    out.append("  " + status_line())
+    out.append("  " + rule(width - 4))
+    out.extend(f" {i:>2}. {get_category_name(c)}（{t('devices', n=len(CATEGORIES[c]))}）"
+               for i, c in enumerate(cats, 1))
+    sys.stdout.write("\n".join(out) + "\n")
+    try:
+        raw = input("  " + t("select_vendor") + " ").strip()
+        if not raw.isdigit() or not (1 <= int(raw) <= len(cats)):
+            return 0
+        cat = cats[int(raw) - 1]
+        models = list(CATEGORIES[cat].keys())
+        for i, m in enumerate(models, 1):
+            print(f" {i:>2}. {get_device_name(m)}")
+        raw2 = input("  " + t("input_number")).strip()
+        if not raw2.isdigit() or not (1 <= int(raw2) <= len(models)):
+            return 0
+    except EOFError:
+        return 0
+    name = models[int(raw2) - 1]
+    entry = CATEGORIES[cat][name]
+    ok, notes = build_extlinux_conf(entry.dtb, entry.tty, entry.overlay)
+    print(("完成：" if ok else "失败：") + "；".join(notes))
+    return 0 if ok else 1
+
+
+def main() -> int:
+    global UNICODE_UI, COLOR_UI, LANG, selected_category
+    _setup_console()
+    UNICODE_UI = _supports_unicode()
+    COLOR_UI = sys.stdout.isatty() or os.name == "nt"
+
+    if not is_tty():
+        return run_batch()
+
+    cats = list(CATEGORIES.keys())
+    cat_cursor = 0
+    dev_cursor = 0
+    level = 0
+    typed = ""
+    hit = find_current()
+    if hit and hit[0] in CATEGORIES:
+        cat_cursor = cats.index(hit[0])
 
     while True:
-        clear_screen()
-        print_header(t("title_select_vendor"), no_color=False)
-        categories = list(CATEGORIES.keys())
-        for i, cat in enumerate(categories, 1):
-            count = len(CATEGORIES[cat])
-            display_cat = get_category_name(cat)
-            print(f"{i:2}. {display_cat}（{t('devices_count', count)}）")
-        print(f"{len(categories) + 1:2}. {t('exit')}")
-        print("────────────────────────────────────────────")
-        choice = input(t("input_number")).strip()
+        cat = cats[cat_cursor]
+        render_menu(cat_cursor, dev_cursor, level, cat, typed)
+        key = read_key()
 
-        if not choice.isdigit():
-            continue
-        choice = int(choice)
-        if choice == len(categories) + 1:
+        if key in ("q", "quit"):
             clear_screen()
-            print_header(t("thank_you"), no_color=False)
-            break
-        if not (1 <= choice <= len(categories)):
+            return 0
+        if key == "l":
+            LANG = "en" if LANG == "zh" else "zh"
+            typed = ""
             continue
 
-        selected_cat = categories[choice - 1]
+        models = list(CATEGORIES[cat].keys())
+        if level == 0:
+            if key in ("up", "k"):
+                cat_cursor = (cat_cursor - 1) % len(cats)
+                typed = ""
+            elif key in ("down", "j"):
+                cat_cursor = (cat_cursor + 1) % len(cats)
+                typed = ""
+            elif key == "backspace":
+                typed = typed[:-1]
+            elif key and key.isdigit():
+                typed = (typed + key)[-2:]
+                if 1 <= int(typed) <= len(cats):
+                    cat_cursor = int(typed) - 1
+            elif key == "enter":
+                level = 1
+                dev_cursor = 0
+                typed = ""
+        else:
+            if key in ("up", "k"):
+                dev_cursor = (dev_cursor - 1) % len(models)
+                typed = ""
+            elif key in ("down", "j"):
+                dev_cursor = (dev_cursor + 1) % len(models)
+                typed = ""
+            elif key in ("esc", "left"):
+                level = 0
+                typed = ""
+            elif key == "backspace":
+                typed = typed[:-1]
+            elif key and key.isdigit():
+                typed = (typed + key)[-2:]
+                if 1 <= int(typed) <= len(models):
+                    dev_cursor = int(typed) - 1
+            elif key == "enter":
+                idx = int(typed) - 1 if typed and 1 <= int(typed) <= len(models) else dev_cursor
+                name = models[idx]
+                if ask_confirm(name, CATEGORIES[cat][name]):
+                    selected_category = cat
+                    apply_entry(name)
+                typed = ""
 
-        # 二级菜单
-        while True:
-            clear_screen()
-            display_cat = get_category_name(selected_cat)
-            print_header(f"{display_cat}", no_color=False)
-            models = list(CATEGORIES[selected_cat].keys())
 
-            for i, name in enumerate(models, 1):
-                display_name = get_device_name(name)
-                print(f"{i:2}. {display_name}")
-            print(f"{len(models) + 1:2}. {t('back')}")
-            print("────────────────────────────────────────────")
-            sub_choice = input(t("input_number")).strip()
-
-            if not sub_choice.isdigit():
-                continue
-            sub_choice = int(sub_choice)
-            if sub_choice == len(models) + 1:
-                break
-            if not (1 <= sub_choice <= len(models)):
-                continue
-
-            selected_name = models[sub_choice - 1]
-            entry = CATEGORIES[selected_cat][selected_name]
-            tty_value = entry.tty
-
-            clear_screen()
-            print_header(t("applying_config"), no_color=False)
-            display_name = get_device_name(selected_name)
-            print(f"{t('model')}：{display_name}\n")
-            s, v, d = _parse_tty_spec(tty_value)
-            print(f"  DTB     = {entry.dtb}")
-            print(f"  {t('serial')}  = {s or t('no_change')}")
-            print(f"  {t('vt')}      = {v or t('no_change')}")
-            print(f"  {t('debug')}   = {d or t('no_change')}")
-            if entry.overlay:
-                print(f"  {t('overlay')} = {entry.overlay}")
-
-            ok = build_extlinux_conf(entry.dtb, tty_value, entry.overlay)
-            print("\n" + (t("config_complete") if ok else t("config_failed")))
-
-            wait_anykey(t("press_any_key"))
-            break
+selected_category = ""
 
 if __name__ == "__main__":
-    main()
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)
