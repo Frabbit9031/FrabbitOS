@@ -1,5 +1,5 @@
 [Unit]
-Description=Rocknix Memory Manager
+Description=FrabbitOS Memory Manager
 After=local-fs.target
 DefaultDependencies=no
 Conflicts=shutdown.target
