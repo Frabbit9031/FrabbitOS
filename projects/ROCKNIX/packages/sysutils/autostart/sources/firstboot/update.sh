@@ -251,60 +251,14 @@ else
     echo "No suitable input device found." >/dev/tty0
 fi
 
+# FrabbitOS: 首次开机默认简体中文，不做任何按键选择、不等待超时
 if [ "$UPDATE_MODE" != "device_change" ]; then
-    # FrabbitOS: 如果用户已经选过语言（system.cfg 里有 system.language 条目），不再等待
-    # 用 BusyBox 兼容的 sed 写法（grep -P 不被 BusyBox 支持）
-    ALREADY_SET=0
-    if grep -q "^system\.language=" /storage/.config/system/configs/system.cfg 2>/dev/null; then
-        ALREADY_SET=1
+    if ! grep -q "^system\.language=" /storage/.config/system/configs/system.cfg 2>/dev/null; then
+        echo -e "Default language: \033[32mSimple Chinese\033[0m" >/dev/tty0
+        sed -i -e '/system\.language\=/c system\.language\=zh_CN' /storage/.config/system/configs/system.cfg
+        sed -i -e '/system\.timezone\=/c system\.timezone\=Asia/Shanghai' /storage/.config/system/configs/system.cfg
+        sync
     fi
-
-    if [ "$ALREADY_SET" -eq 0 ] && [ -z "$event_dev" ]; then
-        if [ -e "/flash/zh_CN" ]; then
-            echo -e "No input device. Default to \033[32mSimple Chinese\033[0m" >/dev/tty0
-            sed -i -e '/system\.language\=/c system\.language\=zh_CN' /storage/.config/system/configs/system.cfg
-            sed -i -e '/system\.timezone\=/c system\.timezone\=Asia/Shanghai' /storage/.config/system/configs/system.cfg
-            sync
-        else
-            echo -e "No input device. Default to \033[32mSimple Chinese (FrabbitOS default)\033[0m" >/dev/tty0
-            # FrabbitOS: 默认中文，方便国内用户
-            sed -i -e '/system\.language\=/c system\.language\=zh_CN' /storage/.config/system/configs/system.cfg
-            sed -i -e '/system\.timezone\=/c system\.timezone\=Asia/Shanghai' /storage/.config/system/configs/system.cfg
-            sync
-            exit 0
-        fi
-    elif [ "$ALREADY_SET" -eq 0 ]; then
-        printf "\n " >/dev/tty0
-        printf "\n==> Please set the system default language:" >/dev/tty0
-        printf "\n " >/dev/tty0
-        echo -e "\nPress \033[31mA\033[0m to \033[32mSimple Chinese\033[0m. \033[33mB\033[0m to \033[32mEnglish\033[0m.\n" >/dev/tty0
-        time_start=$(date --date=`date +'%H:%M:%S'` +%s)
-        while true
-        do
-           Test_Button_A
-           if [ "$?" -eq "10" ]; then
-             sed -i -e '/system\.language\=/c system\.language\=zh_CN' /storage/.config/system/configs/system.cfg
-             sed -i -e '/system\.timezone\=/c system\.timezone\=Asia/Shanghai' /storage/.config/system/configs/system.cfg
-             echo -e "\033[31mA\033[0m - \033[32mSimple Chinese\033[0m" >/dev/tty0
-             break
-           fi
-           Test_Button_B
-           if [ "$?" -eq "10" ]; then
-             sed -i -e '/system\.language\=zh_CN/c system\.language\=en_US' /storage/.config/system/configs/system.cfg
-             echo -e "\033[33mB\033[0m - \033[32mEnglish\033[0m" >/dev/tty0
-             break
-           fi
-           time_end=$(date --date=`date +'%H:%M:%S'` +%s) && let "time_time=${time_end} - ${time_start}"
-           if [ $time_time -ge 59 ]; then
-             # FrabbitOS: 超时默认中文（之前是 English，坑死国内用户）
-             echo -e "Timeout $event_dev. Default to \033[32mSimple Chinese\033[0m (FrabbitOS default)" >/dev/tty0
-             sed -i -e '/system\.language\=/c system\.language\=zh_CN' /storage/.config/system/configs/system.cfg
-             sed -i -e '/system\.timezone\=/c system\.timezone\=Asia/Shanghai' /storage/.config/system/configs/system.cfg
-             break
-           fi
-        done
-    fi
-    # ALREADY_SET=1 → 用户已选过语言，跳过整个语言选择块
 fi
 
 Setup_drastic_cheat
