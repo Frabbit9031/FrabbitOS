@@ -1,0 +1,5 @@
+# r50x 前端接管 UI。
+# /etc/profile 按字典序 source /storage/.config/profile.d/*，
+# 本文件排在 090-ui_service 之后，覆盖其 sway/essway 设置。
+# 即使 RK356X quirks 每次开机重写 090-ui_service，也不会影响本文件。
+UI_SERVICE="r50x-frontend.service"

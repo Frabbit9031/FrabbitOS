@@ -1,0 +1,23 @@
+[Unit]
+Description=r50x Childhood Door Frontend (KMSDRM)
+# 与原生 emustation 一样，等 autostart 建好 start.games 锁后再起
+ConditionPathExists=/var/lock/start.games
+After=rocknix-automount.service local-fs.target
+
+[Service]
+Type=simple
+Environment=HOME=/storage
+Environment=PYTHONUNBUFFERED=1
+# supervisor：校验清单 -> 起 main.py (kmsdrm) -> 等待就绪 -> 异常则回退 emustation
+ExecStart=/usr/bin/python3 /storage/.config/r50x-frontend/frontend_boot.py
+WorkingDirectory=/storage
+KillMode=control-group
+TimeoutStopSec=10
+# fallback 时 supervisor exec 包装脚本以 0 退出 -> 不重启，交给 emustation
+# 仅当 supervisor 自身异常(非 0 退出)才重启，且限制频率防死循环
+Restart=on-failure
+RestartSec=3
+StartLimitIntervalSec=90
+StartLimitBurst=3
+
+# 由 autostart 通过 UI_SERVICE 启动，无需 [Install]
